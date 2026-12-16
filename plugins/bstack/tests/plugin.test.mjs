@@ -82,6 +82,22 @@ test("the router names only skills that exist, and routes every task skill", () 
   }
 });
 
+test("router playbooks have a when line, name only real skills, and are all listed in the router", () => {
+  const dir = join(skillsDir, "biplav-mode", "playbooks");
+  const books = readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
+  assert.ok(books.length >= 4, "expected the built-in playbooks");
+  for (const b of books) {
+    assert.ok(frontmatter(join(dir, `${b}.md`)).when, `${b}: when`);
+    const body = readFileSync(join(dir, `${b}.md`), "utf8");
+    for (const [, n] of body.matchAll(/`([a-z-]+)`/g)) {
+      assert.ok(skills.includes(n) || agents.includes(n) || books.includes(n), `playbook ${b} names missing skill: ${n}`);
+    }
+  }
+  const text = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
+  const listed = [...text.matchAll(/playbooks\/([a-z-]+)\.md/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(listed)].sort(), [...books].sort(), "router must list exactly the playbook files");
+});
+
 test("docs mention only real /bstack: commands", () => {
   for (const f of [join(repo, "README.md"), join(skillsDir, "help", "SKILL.md"), join(skillsDir, "init", "SKILL.md")]) {
     for (const m of readFileSync(f, "utf8").matchAll(/\/bstack:([a-z-]+)/g)) {

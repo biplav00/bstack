@@ -1,0 +1,11 @@
+---
+when: a test is flaky or fails
+---
+
+# flaky-test
+
+1. Use `repro-first`. Reproduce the failure and write down the failure rate (for example 3 of 10 runs). Done when you have a reproduction or a clear "could not reproduce".
+2. Decide who is wrong: the test or the product. Done when you can name the cause with evidence.
+3. If the test is wrong, fix it with a wait for a condition, never a fixed wait. If the product is wrong, switch to the `bug-found` playbook. Done when the fix is in, or the bug is handed over.
+4. Run the test 3 times. All runs must pass. Then Verify (Step 4 of `biplav-mode`). Done when you show the 3 runs.
+5. Use `learn`. A flaky test is a signal. Done when the lesson is proposed.

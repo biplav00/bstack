@@ -59,7 +59,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 /bstack:biplav-mode write a bug report from these notes
 ```
 
-`biplav-mode` is the router. It reads the task and picks one skill. For a new feature it writes a test case table first and waits for your approval before it writes code.
+`biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code.
 
 ## Skills
 
@@ -150,7 +150,7 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.
-2. Add the skill to the table in `biplav-mode`.
+2. Add the skill to the table in `biplav-mode`. If it is part of a multi-step job, add it to a playbook in `biplav-mode/playbooks/`.
 3. Every time you correct the agent, ask: can a lint rule, a type, or a guard catch this? If yes, add that check. Do not only add a line to a skill.
 
 ## Credits
