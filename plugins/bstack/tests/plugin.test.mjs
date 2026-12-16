@@ -497,3 +497,27 @@ test("mutate: block-comment lines are skipped, and each status code operator fir
   assert.ok(found.every((m) => m.op === "status-ok" && m.to === "500"));
   assert.equal(mut.applyMutant(src, found[2]).split("\n")[4], "const c = 201, d = 500, e = 404;");
 });
+
+const ev = await import("../../../evals/route.mjs");
+
+test("route eval: cases name only real playbooks and skills, and cover every playbook", () => {
+  const books = readdirSync(join(skillsDir, "biplav-mode", "playbooks")).map((f) => f.replace(/\.md$/, ""));
+  const cases = ev.loadCases();
+  for (const c of cases) {
+    assert.ok([...books, "none", "fallback"].includes(c.playbook), `unknown playbook ${c.playbook}`);
+    for (const s of c.skills) assert.ok(skills.includes(s), `unknown skill ${s}`);
+  }
+  for (const b of [...books, "none", "fallback"]) assert.ok(cases.some((c) => c.playbook === b), `no eval case for ${b}`);
+});
+
+test("route eval: parses the route line and scores it", () => {
+  const r = ev.parseRoute("Run /bstack:init first.\nPLAYBOOK: `flaky-test` | SKILLS: `repro-first`, bstack:detox-tests, **bug-report**");
+  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "detox-tests", "bug-report"] });
+  assert.equal(ev.parseRoute("I would use repro-first."), null);
+  const c = { playbook: "flaky-test", skills: ["repro-first"] };
+  assert.equal(ev.score(c, r).pass, true);
+  assert.equal(ev.score(c, { playbook: "bug-found", skills: ["repro-first"] }).pass, false);
+  assert.equal(ev.score(c, { playbook: "flaky-test", skills: ["bug-report"] }).pass, false);
+  assert.equal(ev.score(c, null).pass, false);
+  assert.equal(ev.score({ playbook: "fallback", skills: [] }, { playbook: "fallback", skills: [] }).pass, true);
+});

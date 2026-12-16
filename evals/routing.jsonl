@@ -1,0 +1,12 @@
+{"prompt": "write test cases for the checkout coupon ticket", "playbook": "new-feature", "skills": ["test-cases"]}
+{"prompt": "what should I test for the password reset feature?", "playbook": "new-feature", "skills": ["test-cases"]}
+{"prompt": "write Playwright tests for the login page", "playbook": "new-feature", "skills": ["playwright-tests"]}
+{"prompt": "test the POST /orders endpoint", "playbook": "new-feature", "skills": ["api-tests"]}
+{"prompt": "fix the flaky Detox test in e2e/checkout.e2e.ts", "playbook": "flaky-test", "skills": ["repro-first"]}
+{"prompt": "the login test started failing on CI since yesterday", "playbook": "flaky-test", "skills": ["repro-first"]}
+{"prompt": "write a bug report from these notes: cart total is wrong after removing a coupon", "playbook": "bug-found", "skills": ["bug-report"]}
+{"prompt": "review these Playwright tests before I hand them over", "playbook": "review-handoff", "skills": ["review-tests"]}
+{"prompt": "write a release test plan for v2.3", "playbook": "none", "skills": ["test-plan"]}
+{"prompt": "I want to explore the new search filters by hand and take notes", "playbook": "none", "skills": ["exploratory-notes"]}
+{"prompt": "load test the login API with 500 concurrent users", "playbook": "fallback", "skills": []}
+{"prompt": "set up an accessibility audit for the signup form", "playbook": "fallback", "skills": []}

@@ -147,6 +147,8 @@ npm test
 
 Hooks have no dependencies, fail open, and keep their side effects behind `isMain`. Tests use a fake HOME, data folder, and project. Change the `version` in `plugin.json` for each user-visible change.
 
+`npm run eval` checks the router on real requests. It sends each case in `evals/routing.jsonl` to Claude with the plugin loaded and checks the playbook and skills it picks. It costs model calls, so it is not part of `npm test`. Run it after you change `biplav-mode` or a playbook. When the router picks the wrong route in real use, add that request as a case.
+
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.
