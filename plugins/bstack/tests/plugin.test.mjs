@@ -1,7 +1,7 @@
 // Structure tests: every skill and agent is well formed and every reference points at something real.
 // Also tests the evidence command. Fully sandboxed (fake data folder and project).
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -108,4 +108,124 @@ test("evidence: save writes a file outside the project, list shows it, empty inp
   assert.equal(cli(["evidence", "list", "--last", "1"], env).stdout.trim().split("\n").length, 1);
   assert.equal(cli(["evidence", "save"], env, "  \n").status, 1);
   assert.equal(cli(["evidence", "wat"], env).status, 1);
+});
+
+// ---- update check ----
+import { createServer } from "node:http";
+import { writeFileSync } from "node:fs";
+const upd = await import("../hooks/update-check.mjs");
+const installed = JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8")).version;
+
+test("update: isNewer compares numbers, not text, and rejects junk", () => {
+  assert.equal(upd.isNewer("0.10.0", "0.9.0"), true);
+  assert.equal(upd.isNewer("1.0.0", "0.99.99"), true);
+  assert.equal(upd.isNewer("0.5.0", "0.5.0"), false);
+  assert.equal(upd.isNewer("0.4.9", "0.5.0"), false);
+  for (const bad of [null, undefined, "", "v1.0.0", "1.0", "1.0.0-beta", "<script>"]) assert.equal(upd.isNewer(bad, "0.5.0"), false);
+  assert.equal(upd.isNewer("1.0.0", "nope"), false);
+});
+
+test("update: decide refreshes after a day and notices once per version", () => {
+  const now = 10 * upd.DAY_MS;
+  assert.deepEqual(upd.decide({ cache: null, current: "0.5.0", now }), { refresh: true, notice: false });
+  assert.deepEqual(upd.decide({ cache: { checkedAt: now - 1000, latest: "0.6.0" }, current: "0.5.0", now }), { refresh: false, notice: true });
+  assert.deepEqual(upd.decide({ cache: { checkedAt: now - 1000, latest: "0.6.0", notified: "0.6.0" }, current: "0.5.0", now }), { refresh: false, notice: false });
+  assert.deepEqual(upd.decide({ cache: { checkedAt: now - 2 * upd.DAY_MS, latest: "0.5.0" }, current: "0.5.0", now }), { refresh: true, notice: false });
+  assert.equal(upd.decide({ cache: { checkedAt: "x" }, current: "0.5.0", now }).refresh, true);
+});
+
+function hookEnv({ init = true, config = { version: 2, learn: { hook: true } } } = {}) {
+  const env = sandbox();
+  env.BSTACK_NO_UPDATE_REFRESH = "1"; // tests never start the background fetch
+  if (init) {
+    mkdirSync(join(env.CLAUDE_PROJECT_DIR, ".bstack"), { recursive: true });
+    writeFileSync(join(env.CLAUDE_PROJECT_DIR, ".bstack", "config.json"), JSON.stringify(config));
+  }
+  return env;
+}
+const runUpdateHook = (env, input = { source: "startup" }) =>
+  spawnSync("node", [join(root, "hooks", "update-check.mjs")], { input: JSON.stringify(input), env, encoding: "utf8" });
+const writeCache = (env, cache) => {
+  mkdirSync(env.BSTACK_DATA, { recursive: true });
+  writeFileSync(join(env.BSTACK_DATA, "update.json"), JSON.stringify(cache));
+};
+
+test("update hook: shows one notice for a newer version, then stays silent", () => {
+  const env = hookEnv();
+  writeCache(env, { checkedAt: Date.now(), latest: "99.0.0" });
+  const a = runUpdateHook(env);
+  assert.equal(a.status, 0);
+  const msg = JSON.parse(a.stdout).systemMessage;
+  assert.match(msg, /99\.0\.0/);
+  assert.match(msg, new RegExp(installed.replace(/\./g, "\\.")));
+  assert.match(msg, /\/bstack:update/);
+  assert.equal(runUpdateHook(env).stdout, "", "second session must be silent");
+});
+
+test("update hook: silent when current, with no cache, in compact, opted out, or not initialized", () => {
+  let env = hookEnv();
+  writeCache(env, { checkedAt: Date.now(), latest: installed });
+  assert.equal(runUpdateHook(env).stdout, "");
+  assert.equal(runUpdateHook(hookEnv()).stdout, "");
+  env = hookEnv();
+  writeCache(env, { checkedAt: Date.now(), latest: "99.0.0" });
+  assert.equal(runUpdateHook(env, { source: "compact" }).stdout, "");
+  env = hookEnv({ config: { version: 2, learn: { hook: true }, update: { check: false } } });
+  writeCache(env, { checkedAt: Date.now(), latest: "99.0.0" });
+  assert.equal(runUpdateHook(env).stdout, "");
+  env = hookEnv();
+  writeCache(env, { checkedAt: Date.now(), latest: "99.0.0" });
+  assert.equal(runUpdateHook({ ...env, BSTACK_NO_UPDATE_CHECK: "1" }).stdout, "");
+  env = hookEnv({ init: false });
+  writeCache(env, { checkedAt: Date.now(), latest: "99.0.0" });
+  assert.equal(runUpdateHook(env).stdout, "");
+});
+
+test("update hook: bad input and a corrupt cache fail open", () => {
+  const env = hookEnv();
+  mkdirSync(env.BSTACK_DATA, { recursive: true });
+  writeFileSync(join(env.BSTACK_DATA, "update.json"), "{not json");
+  const r = spawnSync("node", [join(root, "hooks", "update-check.mjs")], { input: "garbage", env, encoding: "utf8" });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+});
+
+async function withServer(handler, fn) {
+  const srv = createServer(handler);
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  try {
+    return await fn(`http://127.0.0.1:${srv.address().port}/plugin.json`);
+  } finally {
+    srv.close();
+  }
+}
+
+test("update: fetchLatest reads a version and rejects junk, errors, and slow servers", async () => {
+  await withServer((q, s) => s.end(JSON.stringify({ version: "9.8.7", name: "x" })), async (url) => assert.equal(await upd.fetchLatest(url), "9.8.7"));
+  await withServer((q, s) => s.end(JSON.stringify({ version: "9.8.7; rm -rf /" })), async (url) => assert.equal(await upd.fetchLatest(url), null));
+  await withServer((q, s) => s.end("<html>"), async (url) => assert.equal(await upd.fetchLatest(url), null));
+  await withServer((q, s) => { s.statusCode = 404; s.end("{}"); }, async (url) => assert.equal(await upd.fetchLatest(url), null));
+  await withServer(() => {}, async (url) => assert.equal(await upd.fetchLatest(url, 200), null));
+  assert.equal(await upd.fetchLatest("http://127.0.0.1:1/x", 500), null);
+});
+
+test("update: CLI check stores the answer, keeps it when GitHub fails, and reports status", async () => {
+  const env = sandbox();
+  const run = (args, extra = {}) => spawnSync("node", [join(root, "bin", "bstack-learn"), ...args], { env: { ...env, ...extra }, encoding: "utf8" });
+  assert.equal(JSON.parse(run(["update", "status"]).stdout).latest, null);
+  await withServer((q, s) => s.end(JSON.stringify({ version: "99.1.0" })), async (url) => {
+    const out = JSON.parse(await new Promise((res) => {
+      const c = spawn("node", [join(root, "bin", "bstack-learn"), "update", "check"], { env: { ...env, BSTACK_UPDATE_URL: url } });
+      let o = "";
+      c.stdout.on("data", (d) => (o += d));
+      c.on("close", () => res(o));
+    }));
+    assert.equal(out.latest, "99.1.0");
+    assert.equal(out.newer, true);
+    assert.equal(out.current, installed);
+  });
+  const failed = JSON.parse(run(["update", "check"], { BSTACK_UPDATE_URL: "http://127.0.0.1:1/x" }).stdout);
+  assert.equal(failed.latest, "99.1.0", "a failed check must keep the old answer");
+  assert.ok(failed.checkedAt);
+  assert.equal(run(["update", "wat"]).status, 1);
 });

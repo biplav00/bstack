@@ -14,11 +14,14 @@
 //   bstack-learn report done <path>
 //   bstack-learn evidence save [--title t] < run.md    save a run log (commands, results); prints path
 //   bstack-learn evidence list [--last n]
+//   bstack-learn update status                         installed version, newest known version, newer yes or no
+//   bstack-learn update check                          ask GitHub for the newest version now, then show status
 //
 // Global flags: --data <plugin data dir>, --project <project dir>. Empty values are ignored.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+const readJsonSafe = (f) => { try { return JSON.parse(readFileSync(f, "utf8")) ?? {}; } catch { return {}; } };
 const argv = process.argv.slice(2);
 const opts = {};
 const pos = [];
@@ -220,6 +223,15 @@ switch (cmd) {
       const last = Number(opts.last) > 0 ? Number(opts.last) : files.length;
       console.log(files.length ? files.slice(-last).join("\n") : "(no evidence)");
     } else die("usage: evidence save [--title t] | evidence list [--last n]");
+    break;
+  }
+  case "update": {
+    const { cacheFile, installedVersion, isNewer, refresh } = await import("../hooks/update-check.mjs");
+    if (sub === "check") await refresh();
+    else if (sub !== "status") die("usage: update status | update check");
+    const cache = readJsonSafe(cacheFile());
+    const current = installedVersion();
+    console.log(JSON.stringify({ current, latest: cache.latest ?? null, newer: isNewer(cache.latest, current), checkedAt: cache.checkedAt ? new Date(cache.checkedAt).toISOString() : null }));
     break;
   }
   default:

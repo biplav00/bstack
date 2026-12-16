@@ -16,6 +16,23 @@ Requires Node 20 or newer in your PATH. To test before you push changes, use the
 /plugin install bstack@bstack-marketplace
 ```
 
+## Update
+
+```
+/bstack:update
+```
+
+It checks for a new version, runs the plugin update commands, and tells you to restart Claude Code. You can also run them yourself:
+
+```
+/plugin marketplace update bstack-marketplace
+/plugin update bstack@bstack-marketplace
+```
+
+**Auto-update.** Claude Code leaves auto-update off for marketplaces that are not official, and a plugin cannot turn it on. To turn it on once: `/plugin` → **Marketplaces** → `bstack-marketplace` → auto-update.
+
+**Update notice.** Once a day, bstack reads the newest version number from this repository in the background. If a newer version exists, it shows one line at session start. It sends no data about you or your project. GitHub sees a normal request for one small file. It never downloads or runs code. To turn it off, set `"update": { "check": false }` in `.bstack/config.json`, or set `BSTACK_NO_UPDATE_CHECK=1`.
+
 ## Help
 
 ```
@@ -50,6 +67,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 |---|---|
 | `help` | How to use bstack, and the status of this project |
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
+| `update` | Update bstack to the newest version |
 | `biplav-mode` | Biplav's QA style and router. Picks the skill and verifies the work |
 | `test-cases` | Requirement to a reviewed test case table |
 | `test-plan` | Short test plan for a feature or release |

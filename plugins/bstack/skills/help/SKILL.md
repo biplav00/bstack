@@ -13,6 +13,7 @@ Show the user how to use bstack. Use the text below. Keep it short. Do not add e
 
 - Read `.bstack/config.json` in the current project.
 - If it exists, run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" stats` to see how many feedback signals wait.
+- Run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" update status` to see the installed version and the newest known version.
 
 ## Step 2: Show this guide
 
@@ -21,11 +22,15 @@ One line:
 - Not set up: "This project is not set up. Run `/bstack:init` first."
 - Set up: "This project is set up. The learning loop is `on` or `off` (from `learn.hook`). N feedback signals wait." If N is 2 or more, add: "Run `/bstack:learn`."
 
+### Version
+One line: "bstack version X." If `newer` is `true`, add: "Version Y is available. Run `/bstack:update`."
+
 ### Start here
 | Command | What it does |
 |---|---|
 | `/bstack:init` | Set up bstack in this project. Do this once for each project, then restart Claude Code |
 | `/bstack:biplav-mode <task>` | Do any QA task. It picks the correct skill for you |
+| `/bstack:update` | Update bstack to the newest version, then restart Claude Code |
 | `/bstack:help` | Show this guide |
 
 ### Examples
