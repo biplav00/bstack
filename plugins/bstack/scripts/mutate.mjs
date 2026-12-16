@@ -2,7 +2,7 @@
 // A test suite that still passes after a break is weak. The real project is never changed.
 // Zero dependencies. Node >= 20.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 
@@ -73,11 +73,23 @@ function runCmd(cmd, cwd, timeoutMs) {
   return { ok: r.status === 0, timedOut: r.error?.code === "ETIMEDOUT", tail: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-6).join("\n") };
 }
 
+/** Remove copies left by a run that was killed (for example by the Bash tool timeout), so `finally` never ran. */
+function sweepStale(maxAgeMs = 60 * 60 * 1000) {
+  for (const n of readdirSync(tmpdir())) {
+    if (!n.startsWith("bstack-mutate-")) continue;
+    const d = join(tmpdir(), n);
+    try {
+      if (Date.now() - statSync(d).mtimeMs > maxAgeMs) rmSync(d, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
 /**
- * @param {{project:string, cmd:string, files:string[], max?:number, timeoutSec?:number}} o
+ * The whole check stops inside `budgetSec`, so it fits in one Bash tool call (max 600 s).
+ * @param {{project:string, cmd:string, files:string[], max?:number, timeoutSec?:number, budgetSec?:number}} o
  * @returns result object. Never changes `project`. Always removes its temporary copy.
  */
-export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120 }) {
+export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120, budgetSec = 540 }) {
   const root = resolve(project);
   if (!cmd?.trim()) return { error: "need --cmd: the command that runs the tests" };
   if (!files?.length) return { error: "need --files: the product source files that the tests cover" };
@@ -91,13 +103,18 @@ export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120 }
     rels.push(rel);
   }
 
+  sweepStale();
+  const started = Date.now();
   const tmp = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
   try {
     cpSync(root, tmp, { recursive: true, filter: (src) => !SKIP_DIRS.has(src.split(sep).pop()) });
     if (existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(tmp, "node_modules"), "dir");
-    const timeoutMs = timeoutSec * 1000;
+    const budgetMs = budgetSec * 1000;
+    const timeoutMs = Math.min(timeoutSec * 1000, budgetMs);
 
+    const baseStart = Date.now();
     const base = runCmd(cmd, tmp, timeoutMs);
+    const baseMs = Date.now() - baseStart;
     if (!base.ok) return { baseline: base.timedOut ? "timeout" : "fail", note: "The tests do not pass before any change, so a mutation check is not possible here.", output: base.tail, mutants: [] };
 
     const originals = new Map(rels.map((r) => [r, readFileSync(join(tmp, r), "utf8")]));
@@ -105,15 +122,24 @@ export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120 }
     if (!candidates.length) return { baseline: "pass", note: "No mutable code found in the given files.", mutants: [], score: null };
 
     const mutants = [];
-    for (const m of pick(candidates, max)) {
+    const chosen = pick(candidates, max);
+    let stopped = null;
+    for (const m of chosen) {
+      // A mutant run takes about as long as the baseline. Do not start one that cannot finish in the budget.
+      const left = budgetMs - (Date.now() - started);
+      if (left < baseMs * 1.5 + 1000) {
+        stopped = `time budget of ${budgetSec}s reached: ran ${mutants.length} of ${chosen.length} mutants`;
+        break;
+      }
       const file = join(tmp, m.file);
       writeFileSync(file, applyMutant(originals.get(m.file), m));
-      const r = runCmd(cmd, tmp, timeoutMs);
+      const r = runCmd(cmd, tmp, Math.min(timeoutMs, left));
       writeFileSync(file, originals.get(m.file));
       mutants.push({ file: m.file, line: m.line, op: m.op, change: `${m.from} -> ${m.to}`, result: r.timedOut ? "killed (timeout)" : r.ok ? "survived" : "killed" });
     }
     const killed = mutants.filter((m) => m.result.startsWith("killed")).length;
-    return { baseline: "pass", candidates: candidates.length, mutants, killed, survived: mutants.length - killed, score: Math.round((killed / mutants.length) * 100) };
+    const score = mutants.length ? Math.round((killed / mutants.length) * 100) : null;
+    return { baseline: "pass", candidates: candidates.length, mutants, killed, survived: mutants.length - killed, score, ...(stopped ? { stopped } : {}) };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

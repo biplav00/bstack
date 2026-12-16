@@ -23,12 +23,14 @@ Run it when the project can run the tests on this computer (no live server, no r
 1. Find the product source files that the tests cover. Pick at most 3 files. Do not pick test files, config files, or generated files.
 2. Find the exact test command (from `package.json`, `.bstack/conventions.md`, or the CI config). It must run only the unit, component, or API tests that need no live server.
 3. Run: `bstack-learn mutate --cmd "<test command>" --files "<file1>,<file2>" --max 8 --data "${CLAUDE_PLUGIN_DATA}"`
+   - Give this Bash call a timeout of 600000 ms. The check stops by itself after 540 seconds (`--budget`), so it fits.
    - The command breaks the code in a temporary copy. Your real files are never changed.
    - It prints JSON: `baseline`, `mutants` (each `killed` or `survived`), and `score`.
 4. Read the result:
    - `baseline` is `fail` or `timeout`: the tests do not pass before any change. Say "Mutation check not possible" and give the reason. Continue with the other steps.
    - A mutant `survived`: the tests did not notice a break at that `file:line`. Open the line. If the break changes real behavior, it is a `high` finding: "Tests pass when `<change>` at `file:line`". Name the test or case that should catch it. If the break changes nothing (for example, a dead branch), mark it `low` and say it is likely equal to the original.
    - All mutants `killed`: say the score.
+   - `stopped` is set: the time budget ended the check early. Report how many mutants ran.
 5. If you cannot run it, say why in one line. Never write "mutation check passed" without a run.
 
 ## Checklist
