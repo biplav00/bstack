@@ -4,7 +4,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dataRoot, emit, enabled, isMain, projectDir, readInput, readJson, writeJson } from "./lib.mjs";
+import { dataRoot, emit, installed, isMain, projectDir, readInput, readJson, writeJson } from "./lib.mjs";
 
 export const DEFAULT_URL = "https://raw.githubusercontent.com/biplav00/bstack/main/plugins/bstack/.claude-plugin/plugin.json";
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,7 +75,7 @@ if (isMain(import.meta.url)) {
     }
     const input = await readInput();
     const project = projectDir(input);
-    if (!enabled(project) || optedOut(project) || input.source === "compact") process.exit(0);
+    if (!installed(project) || optedOut(project) || input.source === "compact") process.exit(0);
     const current = installedVersion();
     const cache = readJson(cacheFile(), null);
     const d = decide({ cache, current });

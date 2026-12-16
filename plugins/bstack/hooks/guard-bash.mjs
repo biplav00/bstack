@@ -1,6 +1,6 @@
 // PreToolUse(Bash): deterministic rules that must not depend on the model remembering them.
 // Built-ins are below. /bstack:learn adds learned guards to .bstack/guards.json.
-import { customGuards, enabled, firstMatch, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
+import { customGuards, firstMatch, installed, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
 
 /** [regex, decision, reason]. First match wins. Deny rules come first. */
 export const BUILTIN = [
@@ -22,7 +22,7 @@ if (isMain(import.meta.url)) {
   try {
     const input = await readInput();
     const project = projectDir(input);
-    if (!enabled(project)) process.exit(0);
+    if (!installed(project)) process.exit(0);
     const hit = check(input?.tool_input?.command ?? "", paths(project));
     if (hit) preToolDecision(hit.decision, `[bstack guard] ${hit.reason}`);
   } catch {}

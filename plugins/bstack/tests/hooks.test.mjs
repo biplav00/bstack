@@ -2,7 +2,7 @@
 // a fake data folder, and a fake project, so no test touches the real ~/.claude.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -163,6 +163,14 @@ test("guard-bash: does nothing in a project without bstack", () => {
   assert.equal(r.stdout, "");
 });
 
+test("guards still work when learn.hook is false (only capture is off)", () => {
+  const sb = sandbox({ config: { version: 2, learn: { hook: false } } });
+  const r = run(hook("guard-bash"), { tool_input: { command: "git commit --no-verify" }, cwd: sb.project }, sb.env);
+  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
+  const f = run(hook("guard-files"), { tool_input: { file_path: join(sb.project, ".env"), content: "X=1" }, cwd: sb.project }, sb.env);
+  assert.equal(JSON.parse(f.stdout).hookSpecificOutput.permissionDecision, "deny");
+});
+
 test("guard-files: denies .env, keys, node_modules; allows .env.example", () => {
   const sb = sandbox();
   const p = { root: sb.data, guards: join(sb.project, ".bstack", "guards.json") };
@@ -306,6 +314,19 @@ test("bstack-learn: digest reads past transcripts and finds failures", () => {
   assert.match(out[0].failures[0].call, /npx detox test/);
 });
 
+test("bstack-learn: finds the project from a subfolder, without CLAUDE_PROJECT_DIR", () => {
+  const where = (sb, cwd) => JSON.parse(spawnSync("node", [cli, "where"], { env: { ...sb.env, CLAUDE_PROJECT_DIR: "" }, cwd, encoding: "utf8" }).stdout).project;
+  const sb = sandbox();
+  mkdirSync(join(sb.project, ".git"));
+  mkdirSync(join(sb.project, "e2e", "specs"), { recursive: true });
+  assert.equal(where(sb, join(sb.project, "e2e", "specs")), realpathSync(sb.project));
+  // not set up: stop at the git root and keep the start folder
+  const bare = sandbox({ initialized: false });
+  mkdirSync(join(bare.project, ".git"));
+  mkdirSync(join(bare.project, "e2e"));
+  assert.equal(where(bare, join(bare.project, "e2e")), realpathSync(join(bare.project, "e2e")));
+});
+
 test("bstack-learn: unknown command exits 1", () => {
   const sb = sandbox();
   assert.equal(runCli(["nope"], sb.env).status, 1);
@@ -389,6 +410,7 @@ const runLint = (file, env = process.env) =>
 function lintProject(eslintExit, eslintOutput = "") {
   const dir = mkdtempSync(join(tmpdir(), "bstack-lint-"));
   put(dir, "eslint.config.mjs", "export default []");
+  put(dir, ".bstack/config.json", "{}");
   put(dir, "tests/a.spec.ts", "test('a')");
   put(dir, "src/util.ts", "export {}");
   const bin = join(dir, "node_modules", ".bin", "eslint");
@@ -415,6 +437,12 @@ test("lint hook: exit 0 when lint passes, for non-test files, and without an ESL
   assert.equal(runLint(join(bare, "tests", "a.spec.ts")).status, 0);
   assert.equal(runLint("/does/not/exist.spec.ts").status, 0);
   assert.equal(spawnSync("bash", [lintHook], { input: "not json", encoding: "utf8" }).status, 0);
+});
+
+test("lint hook: does nothing in a project without bstack, even when lint fails", () => {
+  const dir = lintProject(1, "5:9 error Unexpected waitForTimeout");
+  rmSync(join(dir, ".bstack"), { recursive: true });
+  assert.equal(runLint(join(dir, "tests", "a.spec.ts")).status, 0);
 });
 
 test("lint hook: ESLint crash (exit 2) does not block", () => {

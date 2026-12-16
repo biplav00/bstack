@@ -22,7 +22,16 @@ export function dataRoot() {
 export const slug = (dir) => dir.replace(/[/.]/g, "-");
 
 export function projectDir(input) {
-  return process.env.BSTACK_PROJECT || process.env.CLAUDE_PROJECT_DIR || input?.cwd || process.cwd();
+  return process.env.BSTACK_PROJECT || process.env.CLAUDE_PROJECT_DIR || findProject(input?.cwd || process.cwd());
+}
+
+/** Nearest folder with .bstack/config.json, from `start` up to the git root. Falls back to `start`.
+ * Bash commands get no CLAUDE_PROJECT_DIR, and Claude's `cd` persists, so the CLI may start in a subfolder. */
+export function findProject(start) {
+  for (let dir = resolve(start); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".bstack", "config.json"))) return dir;
+    if (existsSync(join(dir, ".git")) || dirname(dir) === dir) return resolve(start);
+  }
 }
 
 export function paths(project = projectDir()) {
@@ -59,10 +68,15 @@ export function writeJson(file, value) {
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-/** The loop runs only in projects set up with /bstack:init, and only if the hook is not turned off. */
-export function enabled(project) {
+/** bstack is set up in this project (/bstack:init made .bstack/config.json). Guards and lint need only this. */
+export function installed(project) {
   const cfg = readJson(join(project, ".bstack", "config.json"), null);
-  return !!cfg && typeof cfg === "object" && cfg.learn?.hook !== false;
+  return !!cfg && typeof cfg === "object";
+}
+
+/** The learning loop (capture, nudges) runs only if bstack is set up and learn.hook is not turned off. */
+export function enabled(project) {
+  return installed(project) && readJson(join(project, ".bstack", "config.json"), {})?.learn?.hook !== false;
 }
 
 export async function readInput() {

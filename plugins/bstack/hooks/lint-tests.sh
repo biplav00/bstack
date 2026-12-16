@@ -20,6 +20,13 @@ esac
 
 [ -f "$file" ] || exit 0
 
+# Only in projects set up with /bstack:init: the plugin is installed for every project.
+dir="$(cd "$(dirname "$file")" && pwd)"
+until [ -f "$dir/.bstack/config.json" ]; do
+  [ "$dir" = "/" ] && exit 0
+  dir="$(dirname "$dir")"
+done
+
 # Find the project folder: the nearest parent that has an ESLint config.
 dir="$(cd "$(dirname "$file")" && pwd)"
 root=""
