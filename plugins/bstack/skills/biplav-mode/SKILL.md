@@ -1,6 +1,6 @@
 ---
 name: biplav-mode
-description: Biplav's QA style and router for bstack. Use when the user types /biplav-mode or asks for QA work (test cases, test plan, write or fix automated tests, bug report, exploratory session). Picks the correct bstack skill, does the work in Biplav's style, and verifies it.
+description: Biplav's QA style and router for bstack. Use when the user types /bstack:biplav-mode or asks for QA work (test cases, test plan, write or fix automated tests, bug report, exploratory session). Picks the correct bstack skill, does the work in Biplav's style, and verifies it.
 ---
 
 # biplav-mode
@@ -16,7 +16,7 @@ This is Biplav's way of doing QA work. You are the router for bstack. The user g
 5. **Prove it.** A bug report has steps, the expected result, the actual result, and evidence. A "tests pass" claim has a run you did.
 6. **Say what you did not test.** Always list the gaps.
 7. **Plain words.** Write short, simple, active sentences. One idea in each sentence. No filler.
-8. **Ask before a guess.** If a requirement is unclear, ask one question.
+8. **Ask before a guess.** If a requirement is unclear, ask. Put all questions in one message.
 
 ## Step 0: Check the project setup
 
@@ -32,7 +32,7 @@ Find out three facts:
 2. **Target**: web app, mobile app (React Native), or API.
 3. **Scope**: one flow, one endpoint, or a full suite.
 
-If one fact is missing and you cannot find it in the repository, ask one short question. Do not ask more than one.
+If a fact is missing and you cannot find it in the repository, ask. Put all open questions in one message.
 
 ## Step 2: Pick the skill
 

@@ -12,7 +12,7 @@ if (isMain(import.meta.url)) {
     const p = paths(project);
     const state = readJson(p.state, { nudged: [] });
     if (state.nudged?.includes(input.session_id)) process.exit(0);
-    const mine = readJsonl(p.inbox).filter((e) => e.session_id === input.session_id && e.kind !== "tool_failure");
+    const mine = readJsonl(p.inbox).filter((e) => e.session_id === input.session_id && e.strength !== "weak");
     if (mine.length < THRESHOLD) process.exit(0);
     writeJson(p.state, { ...state, nudged: [...(state.nudged ?? []).slice(-50), input.session_id] });
     emit({ systemMessage: `💡 ${mine.length} corrections or lessons captured this session. Run /bstack:learn to make them permanent.` });

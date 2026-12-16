@@ -23,7 +23,7 @@ If `target` is `unknown` and there are no test files, this is a new project. Say
 
 ## Step 2: Ask only what you cannot detect
 
-Ask in ONE message. Skip any question that the detector already answered.
+Ask in one message. Skip any question that the detector already answered.
 
 1. Page or screen objects: do you use them? (If the detector found a pages or screens folder, do not ask.)
 2. How is test data made: API, database, UI, or seeded?

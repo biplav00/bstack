@@ -1,7 +1,7 @@
 // PreToolUse(Write|Edit|MultiEdit|NotebookEdit): keep secrets out of agent edits, keep `.only` out of
 // test files, and protect the loop's own state.
 import { basename } from "node:path";
-import { customGuards, enabled, firstMatch, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
+import { customGuards, firstMatch, installed, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
 
 const TEST_FILE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs)$/;
 const FOCUSED = /\b(test|it|describe)\.only\s*\(/;
@@ -38,7 +38,7 @@ if (isMain(import.meta.url)) {
   try {
     const input = await readInput();
     const project = projectDir(input);
-    if (!enabled(project)) process.exit(0);
+    if (!installed(project)) process.exit(0);
     const f = input?.tool_input?.file_path ?? input?.tool_input?.notebook_path ?? "";
     const hit = f && (check(f, paths(project)) || checkContent(f, newText(input.tool_input)));
     if (hit) preToolDecision(hit.decision, `[bstack guard] ${hit.reason}`);

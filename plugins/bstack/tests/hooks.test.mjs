@@ -2,7 +2,7 @@
 // a fake data folder, and a fake project, so no test touches the real ~/.claude.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -39,7 +39,7 @@ const inboxOf = (sb) => {
 };
 
 // ---------- capture-feedback ----------
-const { classify } = await import("../hooks/capture-feedback.mjs");
+const { classify, contextFor } = await import("../hooks/capture-feedback.mjs");
 
 test("classify: explicit lessons are strong", () => {
   assert.deepEqual(classify("learn: use getByRole for buttons"), { kind: "lesson", strength: "strong", text: "use getByRole for buttons" });
@@ -47,9 +47,23 @@ test("classify: explicit lessons are strong", () => {
 });
 
 test("classify: corrections are medium", () => {
-  for (const s of ["No, do not use waitForTimeout", "don't add retries", "that's wrong", "I told you to use fixtures", "why did you change the config", "Actually, keep the old name"]) {
-    assert.equal(classify(s)?.kind, "correction", s);
+  for (const s of ["No, do not use waitForTimeout", "that's wrong", "I told you to use fixtures", "I said use fixtures", "why did you change the config", "Actually, keep the old name"]) {
+    assert.equal(classify(s)?.strength, "medium", s);
   }
+});
+
+test("classify: always/never/don't openers are weak, and get a context that assumes no mistake", () => {
+  for (const s of ["Always use pnpm here", "don't add retries", "Never touch the CI config"]) {
+    assert.deepEqual([classify(s)?.kind, classify(s)?.strength], ["correction", "weak"], s);
+  }
+  const ctx = contextFor(classify("Always use pnpm here"), "abc");
+  assert.match(ctx, /preference/);
+  assert.doesNotMatch(ctx, /what you got wrong/);
+  assert.match(contextFor(classify("No, use getByRole"), "abc"), /what you got wrong/);
+});
+
+test("classify: 'as I said' in the middle of a request is not a correction", () => {
+  assert.equal(classify("write the tests as I said in the ticket"), null);
 });
 
 test("classify: polite 'no problem' is not a correction", () => {
@@ -112,6 +126,24 @@ test("capture-failure: ignores interrupts, permission denials, and guard message
   assert.equal(shouldLog({ error: "npm ERR! engine Unsupported: required node >=20" }), true);
 });
 
+test("capture-failure: skips assertion failures, keeps test runs broken by the environment", () => {
+  assert.equal(shouldLog({ error: "Exit code 1\n  1) login.spec.ts › user can log in\n  2 failed\n  5 passed (12s)" }), false);
+  assert.equal(shouldLog({ error: "Tests:       1 failed, 9 passed, 10 total" }), false);
+  assert.equal(shouldLog({ error: "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal" }), false);
+  assert.equal(shouldLog({ error: "Error: browserType.launch: Executable doesn't exist\n  3 failed" }), true);
+  assert.equal(shouldLog({ error: "DetoxRuntimeError: No simulator found\n  1 failed" }), true);
+  assert.equal(shouldLog({ error: "Test failed on emulator-5554\n  1 failed" }), false);
+});
+
+test("capture-failure: the same failure twice in one session is logged once", () => {
+  const sb = sandbox();
+  const fail = (session_id) => run(hook("capture-failure"), { error: "zsh: command not found: detox", tool_name: "Bash", tool_input: { command: "detox test" }, session_id }, sb.env);
+  fail("s3");
+  fail("s3");
+  fail("s4");
+  assert.deepEqual(inboxOf(sb).map((e) => e.session_id), ["s3", "s4"]);
+});
+
 test("capture-failure: logs a weak signal", () => {
   const sb = sandbox();
   run(hook("capture-failure"), { error: "Error: browserType.launch: Executable doesn't exist", tool_name: "Bash", tool_input: { command: "npx playwright test" }, session_id: "s2" }, sb.env);
@@ -139,6 +171,25 @@ test("guard-bash: built-in deny and ask rules", () => {
   assert.equal(bash.check("rm -rf node_modules", p), null);
 });
 
+test("guard-bash: closes gaps without blocking quoted text", () => {
+  const sb = sandbox();
+  const p = { guards: join(sb.project, ".bstack", "guards.json") };
+  const d = (c) => bash.check(c, p)?.decision ?? null;
+  assert.equal(d('git commit -m "handle the -n flag"'), null);
+  assert.equal(d("git commit -m 'skip -n'"), null);
+  assert.equal(d("git commit -nm x"), "deny");
+  assert.equal(d('git commit -m "x" -n'), "deny");
+  assert.equal(d("git commit --no-edit"), null);
+  assert.equal(d("rm --recursive --force /"), "deny");
+  assert.equal(d("rm -R -f ~/"), "deny");
+  assert.equal(d("rm -rf ./"), "ask");
+  assert.equal(d("rm -rf *"), "ask");
+  assert.equal(d("rm -rf ./dist"), null);
+  assert.equal(d("git push -fu origin main"), "ask");
+  assert.equal(d("git push -u origin main"), null);
+  assert.equal(d("git log -n 5"), null);
+});
+
 test("guard-bash: learned guards from guards.json apply, bad entries are skipped", () => {
   const sb = sandbox();
   writeFileSync(
@@ -161,6 +212,14 @@ test("guard-bash: does nothing in a project without bstack", () => {
   const sb = sandbox({ initialized: false });
   const r = run(hook("guard-bash"), { tool_input: { command: "git commit --no-verify" }, cwd: sb.project }, sb.env);
   assert.equal(r.stdout, "");
+});
+
+test("guards still work when learn.hook is false (only capture is off)", () => {
+  const sb = sandbox({ config: { version: 2, learn: { hook: false } } });
+  const r = run(hook("guard-bash"), { tool_input: { command: "git commit --no-verify" }, cwd: sb.project }, sb.env);
+  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
+  const f = run(hook("guard-files"), { tool_input: { file_path: join(sb.project, ".env"), content: "X=1" }, cwd: sb.project }, sb.env);
+  assert.equal(JSON.parse(f.stdout).hookSpecificOutput.permissionDecision, "deny");
 });
 
 test("guard-files: denies .env, keys, node_modules; allows .env.example", () => {
@@ -223,7 +282,7 @@ test("stop-nudge: nudges once after 2 corrections in a session, never twice", ()
   const stop = () => run(hook("stop-nudge"), { session_id: "s9", cwd: sb.project }, sb.env);
   run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s9", cwd: sb.project }, sb.env);
   assert.equal(stop().stdout, "");
-  run(hook("capture-feedback"), { prompt: "don't do that", session_id: "s9", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "that's wrong", session_id: "s9", cwd: sb.project }, sb.env);
   assert.match(JSON.parse(stop().stdout).systemMessage, /\/bstack:learn/);
   assert.equal(stop().stdout, "");
 });
@@ -233,6 +292,9 @@ test("stop-nudge: respects stop_hook_active and tool failures do not count", () 
   run(hook("capture-failure"), { error: "e1", tool_name: "Bash", tool_input: {}, session_id: "s5" }, sb.env);
   run(hook("capture-failure"), { error: "e2", tool_name: "Bash", tool_input: {}, session_id: "s5" }, sb.env);
   assert.equal(run(hook("stop-nudge"), { session_id: "s5", cwd: sb.project }, sb.env).stdout, "");
+  run(hook("capture-feedback"), { prompt: "Always use pnpm", session_id: "s7", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "Never edit the CI config", session_id: "s7", cwd: sb.project }, sb.env);
+  assert.equal(run(hook("stop-nudge"), { session_id: "s7", cwd: sb.project }, sb.env).stdout, "", "weak preferences do not nudge");
   run(hook("capture-feedback"), { prompt: "No", session_id: "s6", cwd: sb.project }, sb.env);
   run(hook("capture-feedback"), { prompt: "No again", session_id: "s6", cwd: sb.project }, sb.env);
   assert.equal(run(hook("stop-nudge"), { session_id: "s6", stop_hook_active: true, cwd: sb.project }, sb.env).stdout, "");
@@ -304,6 +366,19 @@ test("bstack-learn: digest reads past transcripts and finds failures", () => {
   assert.deepEqual(out[0].user, ["run the detox tests"]);
   assert.equal(out[0].failures[0].error, "No simulator booted");
   assert.match(out[0].failures[0].call, /npx detox test/);
+});
+
+test("bstack-learn: finds the project from a subfolder, without CLAUDE_PROJECT_DIR", () => {
+  const where = (sb, cwd) => JSON.parse(spawnSync("node", [cli, "where"], { env: { ...sb.env, CLAUDE_PROJECT_DIR: "" }, cwd, encoding: "utf8" }).stdout).project;
+  const sb = sandbox();
+  mkdirSync(join(sb.project, ".git"));
+  mkdirSync(join(sb.project, "e2e", "specs"), { recursive: true });
+  assert.equal(where(sb, join(sb.project, "e2e", "specs")), realpathSync(sb.project));
+  // not set up: stop at the git root and keep the start folder
+  const bare = sandbox({ initialized: false });
+  mkdirSync(join(bare.project, ".git"));
+  mkdirSync(join(bare.project, "e2e"));
+  assert.equal(where(bare, join(bare.project, "e2e")), realpathSync(join(bare.project, "e2e")));
 });
 
 test("bstack-learn: unknown command exits 1", () => {
@@ -389,6 +464,7 @@ const runLint = (file, env = process.env) =>
 function lintProject(eslintExit, eslintOutput = "") {
   const dir = mkdtempSync(join(tmpdir(), "bstack-lint-"));
   put(dir, "eslint.config.mjs", "export default []");
+  put(dir, ".bstack/config.json", "{}");
   put(dir, "tests/a.spec.ts", "test('a')");
   put(dir, "src/util.ts", "export {}");
   const bin = join(dir, "node_modules", ".bin", "eslint");
@@ -415,6 +491,20 @@ test("lint hook: exit 0 when lint passes, for non-test files, and without an ESL
   assert.equal(runLint(join(bare, "tests", "a.spec.ts")).status, 0);
   assert.equal(runLint("/does/not/exist.spec.ts").status, 0);
   assert.equal(spawnSync("bash", [lintHook], { input: "not json", encoding: "utf8" }).status, 0);
+});
+
+test("lint hook: also lints .tsx, .jsx, and .mjs test files", () => {
+  const dir = lintProject(1, "boom");
+  for (const f of ["tests/b.test.tsx", "tests/c.spec.jsx", "tests/d.test.mjs"]) {
+    put(dir, f, "test('x')");
+    assert.equal(runLint(join(dir, f)).status, 2, f);
+  }
+});
+
+test("lint hook: does nothing in a project without bstack, even when lint fails", () => {
+  const dir = lintProject(1, "5:9 error Unexpected waitForTimeout");
+  rmSync(join(dir, ".bstack"), { recursive: true });
+  assert.equal(runLint(join(dir, "tests", "a.spec.ts")).status, 0);
 });
 
 test("lint hook: ESLint crash (exit 2) does not block", () => {

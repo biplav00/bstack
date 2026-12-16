@@ -299,7 +299,7 @@ test("init skill does not touch the team's CLAUDE.md or tell the user to commit 
 
 // ---- mutation check ----
 const mut = await import("../scripts/mutate.mjs");
-import { readdirSync as lsDir } from "node:fs";
+import { readdirSync as lsDir, utimesSync } from "node:fs";
 
 test("mutate: findMutants skips strings, comments, and imports; applyMutant changes one spot", () => {
   const src = [
@@ -383,6 +383,37 @@ test("mutate: a failing baseline, bad input, and a hang are reported, not crashe
   writeFileSync(join(dir, "hang.mjs"), 'import { go } from "./loop.mjs"; go(0);\n');
   const hang = mut.mutationCheck({ project: dir, cmd: "node hang.mjs", files: ["loop.mjs"], timeoutSec: 5 });
   assert.equal(hang.baseline, "pass");
+});
+
+test("mutate: links nested node_modules (monorepos) and skips native build caches", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-mutproj-"));
+  const put = (rel, text) => {
+    mkdirSync(join(dir, rel, ".."), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  };
+  put("packages/a/node_modules/dep/package.json", '{ "name": "dep", "type": "module", "exports": "./index.mjs" }');
+  put("packages/a/node_modules/dep/index.mjs", "export const two = 2;\n");
+  put("packages/a/price.mjs", "export const total = (a, b) => a + b;\n");
+  put("packages/a/check.mjs", 'import { two } from "dep";\nimport { total } from "./price.mjs";\nimport assert from "node:assert/strict";\nassert.equal(total(two, 3), 5);\n');
+  put("ios/Pods/huge.bin", "x");
+  put("android/app/build/out.bin", "x");
+  const noCaches = `node -e "const fs = require('fs'); process.exit(fs.existsSync('ios/Pods') || fs.existsSync('android/app/build') ? 1 : 0)"`;
+  const r = mut.mutationCheck({ project: dir, cmd: `${noCaches} && cd packages/a && node check.mjs`, files: ["packages/a/price.mjs"], max: 5 });
+  assert.equal(r.baseline, "pass", r.output);
+  assert.equal(r.survived, 0, JSON.stringify(r.mutants));
+  assert.ok(existsSync(join(dir, "ios", "Pods", "huge.bin")), "the real project keeps its files");
+});
+
+test("mutate: stops inside the time budget and removes stale copies", () => {
+  const stale = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
+  const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  utimesSync(stale, old, old);
+  const r = mut.mutationCheck({ project: mutProject({ strong: true }), cmd: "node check.mjs", files: ["price.mjs"], max: 50, budgetSec: 1 });
+  assert.equal(r.baseline, "pass");
+  assert.equal(r.mutants.length, 0);
+  assert.equal(r.score, null);
+  assert.match(r.stopped, /time budget of 1s/);
+  assert.equal(existsSync(stale), false, "a copy older than an hour is removed");
 });
 
 test("mutate: the CLI prints JSON, and exits 1 on bad input", () => {

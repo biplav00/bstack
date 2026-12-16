@@ -84,7 +84,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 
 ## Self-improving loop
 
-The design is limited to one project. It adds a check-first rule for QA: a lint rule or a guard comes before a prose rule.
+Each project learns on its own. Lessons become checks (a lint rule or a guard) before they become prose rules.
 
 ```
  capture (hooks, automatic)                     learn (skills, you approve every change)
@@ -97,9 +97,9 @@ The design is limited to one project. It adds a check-first rule for QA: a lint 
 
 | Piece | What it does |
 |---|---|
-| `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first |
-| `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
-| `session-start` | Tells Claude the loop is on, how many signals wait, and which playbooks exist |
+| `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first. Prompts that start with "always", "never", or "don't" are logged as weak: Claude follows them without assuming a mistake |
+| `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
+| `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
 | `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:learn` exists. It never blocks |
 | `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push and `reset --hard`. Learned guards are in `.bstack/guards.json` |
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
@@ -107,11 +107,11 @@ The design is limited to one project. It adds a check-first rule for QA: a lint 
 | `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
 | `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
 | `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |
-| `bstack-attacker` agent (second model) | Finds bugs that would still pass: attacks the case table and the test code. Never edits |
+| `bstack-attacker` agent (different model from the reviewer) | Finds bugs that would still pass: attacks the case table and the test code. Never edits |
 | `bstack-curator` agent | The learn-or-ignore judge. A signal must be real, general, not already covered, and not derivable from code |
 | `bstack-learn` CLI | Deterministic bookkeeping, so the model never edits loop state by hand |
 
-**Check first.** Claude looks for the strongest place for each lesson, in this order: ESLint rule, guard, path-scoped rule, playbook, learned rule, convention fact. If a rule already exists and the mistake happened again, Claude proposes a stronger check.
+**Check first.** Claude looks for the strongest place for each lesson, in this order: ESLint rule, guard, path-scoped rule, playbook, learned rule, convention fact. A general QA rule becomes a skill patch note. If a rule already exists and the mistake happened again, Claude proposes a stronger check.
 
 **Where things live**
 
@@ -126,7 +126,7 @@ The design is limited to one project. It adds a check-first rule for QA: a lint 
 
 **Always ignored.** bstack is a personal tool, so it keeps its files out of git. `/bstack:init` and each session start add them to `.git/info/exclude`. That file is local to you. `.gitignore` and the team repository do not change. Run `bstack-learn ignore` to do it by hand. If git already tracks one of these files, run `git rm --cached <path>` once. It uses `CLAUDE.local.md`, so the team's `CLAUDE.md` stays untouched.
 
-**Safety.** Hooks do nothing until `/bstack:init` made `.bstack/config.json`. Hooks fail open: an error never blocks you. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand.
+**Safety.** Hooks do nothing until `/bstack:init` creates `.bstack/config.json`. Hooks fail open: an error never blocks you. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand.
 
 ## Lint checks (rules that cannot be ignored)
 
