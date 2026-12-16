@@ -1,0 +1,11 @@
+{
+  "name": "bstack-marketplace",
+  "owner": { "name": "Biplav" },
+  "plugins": [
+    {
+      "name": "bstack",
+      "source": "./plugins/bstack",
+      "description": "Biplav's QA workflow skills: Playwright, Detox, and API tests, with a router."
+    }
+  ]
+}
