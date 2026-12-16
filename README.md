@@ -97,8 +97,8 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 
 | Piece | What it does |
 |---|---|
-| `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first |
-| `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
+| `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first. Prompts that start with "always", "never", or "don't" are logged as weak: Claude follows them without assuming a mistake |
+| `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
 | `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
 | `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:learn` exists. It never blocks |
 | `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push and `reset --hard`. Learned guards are in `.bstack/guards.json` |

@@ -39,7 +39,7 @@ const inboxOf = (sb) => {
 };
 
 // ---------- capture-feedback ----------
-const { classify } = await import("../hooks/capture-feedback.mjs");
+const { classify, contextFor } = await import("../hooks/capture-feedback.mjs");
 
 test("classify: explicit lessons are strong", () => {
   assert.deepEqual(classify("learn: use getByRole for buttons"), { kind: "lesson", strength: "strong", text: "use getByRole for buttons" });
@@ -47,9 +47,23 @@ test("classify: explicit lessons are strong", () => {
 });
 
 test("classify: corrections are medium", () => {
-  for (const s of ["No, do not use waitForTimeout", "don't add retries", "that's wrong", "I told you to use fixtures", "why did you change the config", "Actually, keep the old name"]) {
-    assert.equal(classify(s)?.kind, "correction", s);
+  for (const s of ["No, do not use waitForTimeout", "that's wrong", "I told you to use fixtures", "I said use fixtures", "why did you change the config", "Actually, keep the old name"]) {
+    assert.equal(classify(s)?.strength, "medium", s);
   }
+});
+
+test("classify: always/never/don't openers are weak, and get a context that assumes no mistake", () => {
+  for (const s of ["Always use pnpm here", "don't add retries", "Never touch the CI config"]) {
+    assert.deepEqual([classify(s)?.kind, classify(s)?.strength], ["correction", "weak"], s);
+  }
+  const ctx = contextFor(classify("Always use pnpm here"), "abc");
+  assert.match(ctx, /preference/);
+  assert.doesNotMatch(ctx, /what you got wrong/);
+  assert.match(contextFor(classify("No, use getByRole"), "abc"), /what you got wrong/);
+});
+
+test("classify: 'as I said' in the middle of a request is not a correction", () => {
+  assert.equal(classify("write the tests as I said in the ticket"), null);
 });
 
 test("classify: polite 'no problem' is not a correction", () => {
@@ -110,6 +124,24 @@ test("capture-failure: ignores interrupts, permission denials, and guard message
   assert.equal(shouldLog({ error: "x", is_interrupt: true }), false);
   assert.equal(shouldLog({ error: "" }), false);
   assert.equal(shouldLog({ error: "npm ERR! engine Unsupported: required node >=20" }), true);
+});
+
+test("capture-failure: skips assertion failures, keeps test runs broken by the environment", () => {
+  assert.equal(shouldLog({ error: "Exit code 1\n  1) login.spec.ts › user can log in\n  2 failed\n  5 passed (12s)" }), false);
+  assert.equal(shouldLog({ error: "Tests:       1 failed, 9 passed, 10 total" }), false);
+  assert.equal(shouldLog({ error: "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal" }), false);
+  assert.equal(shouldLog({ error: "Error: browserType.launch: Executable doesn't exist\n  3 failed" }), true);
+  assert.equal(shouldLog({ error: "DetoxRuntimeError: No simulator found\n  1 failed" }), true);
+  assert.equal(shouldLog({ error: "Test failed on emulator-5554\n  1 failed" }), false);
+});
+
+test("capture-failure: the same failure twice in one session is logged once", () => {
+  const sb = sandbox();
+  const fail = (session_id) => run(hook("capture-failure"), { error: "zsh: command not found: detox", tool_name: "Bash", tool_input: { command: "detox test" }, session_id }, sb.env);
+  fail("s3");
+  fail("s3");
+  fail("s4");
+  assert.deepEqual(inboxOf(sb).map((e) => e.session_id), ["s3", "s4"]);
 });
 
 test("capture-failure: logs a weak signal", () => {
@@ -231,7 +263,7 @@ test("stop-nudge: nudges once after 2 corrections in a session, never twice", ()
   const stop = () => run(hook("stop-nudge"), { session_id: "s9", cwd: sb.project }, sb.env);
   run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s9", cwd: sb.project }, sb.env);
   assert.equal(stop().stdout, "");
-  run(hook("capture-feedback"), { prompt: "don't do that", session_id: "s9", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "that's wrong", session_id: "s9", cwd: sb.project }, sb.env);
   assert.match(JSON.parse(stop().stdout).systemMessage, /\/bstack:learn/);
   assert.equal(stop().stdout, "");
 });
@@ -241,6 +273,9 @@ test("stop-nudge: respects stop_hook_active and tool failures do not count", () 
   run(hook("capture-failure"), { error: "e1", tool_name: "Bash", tool_input: {}, session_id: "s5" }, sb.env);
   run(hook("capture-failure"), { error: "e2", tool_name: "Bash", tool_input: {}, session_id: "s5" }, sb.env);
   assert.equal(run(hook("stop-nudge"), { session_id: "s5", cwd: sb.project }, sb.env).stdout, "");
+  run(hook("capture-feedback"), { prompt: "Always use pnpm", session_id: "s7", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "Never edit the CI config", session_id: "s7", cwd: sb.project }, sb.env);
+  assert.equal(run(hook("stop-nudge"), { session_id: "s7", cwd: sb.project }, sb.env).stdout, "", "weak preferences do not nudge");
   run(hook("capture-feedback"), { prompt: "No", session_id: "s6", cwd: sb.project }, sb.env);
   run(hook("capture-feedback"), { prompt: "No again", session_id: "s6", cwd: sb.project }, sb.env);
   assert.equal(run(hook("stop-nudge"), { session_id: "s6", stop_hook_active: true, cwd: sb.project }, sb.env).stdout, "");
