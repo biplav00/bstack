@@ -1,0 +1,36 @@
+# bstack correction markers. One phrase on each line. Case is ignored.
+# These phrases show that the user corrects the agent.
+# To use your own list, make .bstack/markers.txt in your project. It replaces this file.
+not like that
+that is wrong
+that's wrong
+that was wrong
+this is wrong
+you forgot
+you missed
+you did not
+you didn't
+i told you
+i said
+i already said
+i asked you
+don't use
+do not use
+dont use
+stop using
+never use
+don't do that
+do not do that
+should not have
+shouldn't have
+why did you
+instead of that
+not what i asked
+not what i wanted
+wrong approach
+you keep
+every time you
+again and again
+please always
+from now on
+next time

@@ -7,6 +7,12 @@ description: Router for bstack. Use when the user types /bstack-mode or asks for
 
 You are the router for bstack. The user gives a result they want. You pick the skill, do the work, and verify it.
 
+## Step 0: Check the project setup
+
+- If `.bstack/conventions.md` exists, read it first. It wins over the defaults in the bstack skills.
+- If `.bstack/LESSONS.md` exists, read it. Apply every lesson to this task.
+- If `.bstack/` does not exist, say in one line: "Run /bstack:init to set up this project." Then continue with the defaults.
+
 ## Step 1: Read the task
 
 Find out three facts:
@@ -57,6 +63,10 @@ If the user gives a clear, small task ("fix this flaky test"), skip the plan and
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Report: what you tested, what you found, and the command to run the tests again. List the cases that are not automated.
+
+## Step 6: Learn
+
+If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the hook.
 
 ## Rules
 
