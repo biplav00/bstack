@@ -1,11 +1,26 @@
 {
   "name": "bstack-marketplace",
-  "owner": { "name": "Biplav" },
+  "owner": {
+    "name": "Biplav"
+  },
   "plugins": [
     {
       "name": "bstack",
       "source": "./plugins/bstack",
-      "description": "Biplav's QA workflow skills: Playwright, Detox, and API tests, with a router."
+      "description": "Biplav's QA workflow skills: Playwright, Detox, and API tests, with a router.",
+      "license": "MIT",
+      "keywords": [
+        "qa",
+        "testing",
+        "playwright",
+        "detox",
+        "api-testing",
+        "test-automation",
+        "self-improving"
+      ]
     }
-  ]
+  ],
+  "metadata": {
+    "description": "QA workflow skills for Claude Code: Playwright, Detox, API tests, and a self-improving loop."
+  }
 }

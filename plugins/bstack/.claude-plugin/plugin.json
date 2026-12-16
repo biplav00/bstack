@@ -1,6 +1,20 @@
 {
   "name": "bstack",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Biplav's QA workflow skills: Playwright (TypeScript), Detox (React Native), and API tests, with a router, a project setup command, and a self-improving loop.",
-  "author": { "name": "Biplav" }
+  "author": {
+    "name": "Biplav"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/biplav00/bstack",
+  "homepage": "https://github.com/biplav00/bstack#readme",
+  "keywords": [
+    "qa",
+    "testing",
+    "playwright",
+    "detox",
+    "api-testing",
+    "test-automation",
+    "self-improving"
+  ]
 }

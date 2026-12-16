@@ -1,5 +1,5 @@
 // Shared helpers for bstack hooks and the `bstack-learn` CLI. Zero dependencies. Node >= 20.
-// The learning loop design follows biplav00/claude-learning-loop, limited to project scope.
+// The learning loop is limited to project scope. See the README for the design.
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

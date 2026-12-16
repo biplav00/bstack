@@ -64,7 +64,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 
 ## Self-improving loop
 
-The design comes from [claude-learning-loop](https://github.com/biplav00/claude-learning-loop), limited to one project, with a check-first rule for QA.
+The design is limited to one project. It adds a check-first rule for QA: a lint rule or a guard comes before a prose rule.
 
 ```
  capture (hooks, automatic)                     learn (skills, you approve every change)
@@ -126,3 +126,12 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.
 2. Add the skill to the table in `bstack-mode`.
 3. Every time you correct the agent, ask: can a lint rule, a type, or a guard catch this? If yes, add that check. Do not only add a line to a skill.
+
+## Credits
+
+- bstack is inspired by [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan: a router skill, skills for rigorous agent work, and the idea that a correction should become a deterministic check.
+- The self-improving loop uses ideas from public Claude Code projects such as [RoboNET/claude-lessons](https://github.com/RoboNET/claude-lessons): capture corrections with hooks, count repeated episodes, and promote them with approval.
+
+## License
+
+[MIT](LICENSE)
