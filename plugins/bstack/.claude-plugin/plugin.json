@@ -1,6 +1,6 @@
 {
   "name": "bstack",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Biplav's QA workflow skills: Playwright (TypeScript), Detox (React Native), and API tests, with a router, a project setup command, and a self-improving loop.",
   "author": {
     "name": "Biplav"
