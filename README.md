@@ -35,14 +35,14 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 ## Use
 
 ```
-/bstack:bstack-mode write test cases for the checkout coupon ticket
-/bstack:bstack-mode write Playwright tests for the login page
-/bstack:bstack-mode fix the flaky Detox test in e2e/checkout.e2e.ts
-/bstack:bstack-mode test the POST /orders endpoint
-/bstack:bstack-mode write a bug report from these notes
+/bstack:biplav-mode write test cases for the checkout coupon ticket
+/bstack:biplav-mode write Playwright tests for the login page
+/bstack:biplav-mode fix the flaky Detox test in e2e/checkout.e2e.ts
+/bstack:biplav-mode test the POST /orders endpoint
+/bstack:biplav-mode write a bug report from these notes
 ```
 
-`bstack-mode` is the router. It reads the task and picks one skill. For a new feature it writes a test case table first and waits for your approval before it writes code.
+`biplav-mode` is the router. It reads the task and picks one skill. For a new feature it writes a test case table first and waits for your approval before it writes code.
 
 ## Skills
 
@@ -50,7 +50,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 |---|---|
 | `help` | How to use bstack, and the status of this project |
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
-| `bstack-mode` | Router. Picks the skill and verifies the work |
+| `biplav-mode` | Biplav's QA style and router. Picks the skill and verifies the work |
 | `test-cases` | Requirement to a reviewed test case table |
 | `test-plan` | Short test plan for a feature or release |
 | `exploratory-notes` | Charter, notes, and debrief for a manual session |
@@ -124,7 +124,7 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.
-2. Add the skill to the table in `bstack-mode`.
+2. Add the skill to the table in `biplav-mode`.
 3. Every time you correct the agent, ask: can a lint rule, a type, or a guard catch this? If yes, add that check. Do not only add a line to a skill.
 
 ## Credits

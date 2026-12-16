@@ -51,7 +51,7 @@ The hooks of the learning loop start working in this project when `.bstack/confi
 1. **CLAUDE.md**: add this block to the project `CLAUDE.md` (create the file if it is missing). If the block exists, replace it.
    ```
    <!-- bstack:begin -->
-   For QA work, read `.bstack/conventions.md` first. Use `/bstack:bstack-mode` to start a QA task.
+   For QA work, read `.bstack/conventions.md` first. Use `/bstack:biplav-mode` to start a QA task.
    Learned rules are in `.claude/rules/bstack-learned.md`. Use `/bstack:learn` to turn corrections into permanent checks.
    <!-- bstack:end -->
    ```
@@ -69,7 +69,7 @@ Write a short summary:
 - What you detected (target, tools, number of test files).
 - Files you made or changed.
 - What the user must do next (install packages, restart the session, commit `.bstack/`).
-- The first command to try: `/bstack:bstack-mode <task>`.
+- The first command to try: `/bstack:biplav-mode <task>`.
 
 ## Rules
 

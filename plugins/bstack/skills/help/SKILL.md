@@ -25,16 +25,16 @@ One line:
 | Command | What it does |
 |---|---|
 | `/bstack:init` | Set up bstack in this project. Do this once for each project, then restart Claude Code |
-| `/bstack:bstack-mode <task>` | Do any QA task. It picks the correct skill for you |
+| `/bstack:biplav-mode <task>` | Do any QA task. It picks the correct skill for you |
 | `/bstack:help` | Show this guide |
 
 ### Examples
 ```
-/bstack:bstack-mode write test cases for the coupon ticket
-/bstack:bstack-mode write Playwright tests for the login page
-/bstack:bstack-mode fix the flaky Detox test in e2e/checkout.e2e.ts
-/bstack:bstack-mode test the POST /orders endpoint
-/bstack:bstack-mode write a bug report from these notes
+/bstack:biplav-mode write test cases for the coupon ticket
+/bstack:biplav-mode write Playwright tests for the login page
+/bstack:biplav-mode fix the flaky Detox test in e2e/checkout.e2e.ts
+/bstack:biplav-mode test the POST /orders endpoint
+/bstack:biplav-mode write a bug report from these notes
 ```
 
 ### Skills you can also call directly
@@ -50,7 +50,7 @@ One line:
 
 ### Normal workflow
 1. New feature: `test-cases` → you approve the table → tests for the cases that you chose.
-2. Small task (fix a test, add a case): ask `/bstack:bstack-mode` directly.
+2. Small task (fix a test, add a case): ask `/bstack:biplav-mode` directly.
 3. Bug found: `/bstack:bug-report`.
 
 ### Learning loop
