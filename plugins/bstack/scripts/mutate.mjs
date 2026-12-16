@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { basename, join, relative, resolve, sep } from "node:path";
 
 /** Each operator breaks one thing. All results are still valid syntax. */
 export const OPERATORS = [
@@ -22,6 +22,9 @@ export const OPERATORS = [
 
 export const TEST_FILE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const SKIP_DIRS = new Set([".git", "node_modules", "test-results", "playwright-report", "coverage"]);
+// Native and framework build caches: often gigabytes, and unit tests never read them.
+const SKIP_COPY = new Set(["Pods", "DerivedData", ".gradle", ".next", ".turbo", ".expo"]);
+const NATIVE_BUILD = /^(android|ios)([\\/]app)?[\\/]build$/;
 
 /** True when `index` sits inside a string or after a `//` comment start on its line. Rough, on purpose. */
 function inStringOrComment(line, col) {
@@ -107,8 +110,17 @@ export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120, 
   const started = Date.now();
   const tmp = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
   try {
-    cpSync(root, tmp, { recursive: true, filter: (src) => !SKIP_DIRS.has(src.split(sep).pop()) });
-    if (existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(tmp, "node_modules"), "dir");
+    const links = [];
+    cpSync(root, tmp, {
+      recursive: true,
+      filter: (src, dest) => {
+        const name = basename(src);
+        if (name === "node_modules") return links.push([src, dest]) && false;
+        return !SKIP_DIRS.has(name) && !SKIP_COPY.has(name) && !NATIVE_BUILD.test(relative(root, src));
+      },
+    });
+    // Link every node_modules, not only the root one: monorepo packages have their own.
+    for (const [src, dest] of links) symlinkSync(src, dest, "dir");
     const budgetMs = budgetSec * 1000;
     const timeoutMs = Math.min(timeoutSec * 1000, budgetMs);
 

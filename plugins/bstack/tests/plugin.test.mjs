@@ -385,6 +385,25 @@ test("mutate: a failing baseline, bad input, and a hang are reported, not crashe
   assert.equal(hang.baseline, "pass");
 });
 
+test("mutate: links nested node_modules (monorepos) and skips native build caches", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-mutproj-"));
+  const put = (rel, text) => {
+    mkdirSync(join(dir, rel, ".."), { recursive: true });
+    writeFileSync(join(dir, rel), text);
+  };
+  put("packages/a/node_modules/dep/package.json", '{ "name": "dep", "type": "module", "exports": "./index.mjs" }');
+  put("packages/a/node_modules/dep/index.mjs", "export const two = 2;\n");
+  put("packages/a/price.mjs", "export const total = (a, b) => a + b;\n");
+  put("packages/a/check.mjs", 'import { two } from "dep";\nimport { total } from "./price.mjs";\nimport assert from "node:assert/strict";\nassert.equal(total(two, 3), 5);\n');
+  put("ios/Pods/huge.bin", "x");
+  put("android/app/build/out.bin", "x");
+  const noCaches = `node -e "const fs = require('fs'); process.exit(fs.existsSync('ios/Pods') || fs.existsSync('android/app/build') ? 1 : 0)"`;
+  const r = mut.mutationCheck({ project: dir, cmd: `${noCaches} && cd packages/a && node check.mjs`, files: ["packages/a/price.mjs"], max: 5 });
+  assert.equal(r.baseline, "pass", r.output);
+  assert.equal(r.survived, 0, JSON.stringify(r.mutants));
+  assert.ok(existsSync(join(dir, "ios", "Pods", "huge.bin")), "the real project keeps its files");
+});
+
 test("mutate: stops inside the time budget and removes stale copies", () => {
   const stale = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
   const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
