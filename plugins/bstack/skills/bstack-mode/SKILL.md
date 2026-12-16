@@ -10,7 +10,7 @@ You are the router for bstack. The user gives a result they want. You pick the s
 ## Step 0: Check the project setup
 
 - If `.bstack/conventions.md` exists, read it first. It wins over the defaults in the bstack skills.
-- If `.bstack/LESSONS.md` exists, read it. Apply every lesson to this task.
+- Learned rules (`.claude/rules/bstack-learned.md`) and playbooks (`.claude/playbooks/`) load automatically or are listed at session start. Apply them. Read a playbook before a task that matches it.
 - If `.bstack/` does not exist, say in one line: "Run /bstack:init to set up this project." Then continue with the defaults.
 
 ## Step 1: Read the task
@@ -66,7 +66,7 @@ If the user gives a clear, small task ("fix this flaky test"), skip the plan and
 
 ## Step 6: Learn
 
-If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the hook.
+If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the stop nudge.
 
 ## Rules
 

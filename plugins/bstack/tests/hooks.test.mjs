@@ -1,0 +1,305 @@
+// Tests for the bstack hooks and the bstack-learn CLI. Fully sandboxed: every test uses a fake HOME,
+// a fake data folder, and a fake project, so no test touches the real ~/.claude.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const hook = (name) => join(root, "hooks", `${name}.mjs`);
+const cli = join(root, "bin", "bstack-learn");
+
+function sandbox({ initialized = true, config } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-test-"));
+  const env = {
+    ...process.env,
+    BSTACK_HOME: join(dir, "home"),
+    BSTACK_DATA: join(dir, "data"),
+    CLAUDE_PROJECT_DIR: join(dir, "project"),
+    BSTACK_PROJECT: "",
+    CLAUDE_PLUGIN_DATA: "",
+  };
+  mkdirSync(env.CLAUDE_PROJECT_DIR, { recursive: true });
+  if (initialized) {
+    mkdirSync(join(env.CLAUDE_PROJECT_DIR, ".bstack"), { recursive: true });
+    writeFileSync(join(env.CLAUDE_PROJECT_DIR, ".bstack", "config.json"), JSON.stringify(config ?? { version: 2, learn: { hook: true } }));
+  }
+  return { dir, env, project: env.CLAUDE_PROJECT_DIR, data: env.BSTACK_DATA };
+}
+
+const run = (script, input, env) =>
+  spawnSync("node", [script], { input: JSON.stringify(input), env, encoding: "utf8" });
+const runCli = (args, env, input) => spawnSync("node", [cli, ...args], { env, encoding: "utf8", input });
+const inboxOf = (sb) => {
+  const f = join(sb.data, "projects", sb.project.replace(/[/.]/g, "-"), "inbox.jsonl");
+  return existsSync(f) ? readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+};
+
+// ---------- capture-feedback ----------
+const { classify } = await import("../hooks/capture-feedback.mjs");
+
+test("classify: explicit lessons are strong", () => {
+  assert.deepEqual(classify("learn: use getByRole for buttons"), { kind: "lesson", strength: "strong", text: "use getByRole for buttons" });
+  assert.equal(classify("Remember: tests must clean their data").kind, "lesson");
+});
+
+test("classify: corrections are medium", () => {
+  for (const s of ["No, do not use waitForTimeout", "don't add retries", "that's wrong", "I told you to use fixtures", "why did you change the config", "Actually, keep the old name"]) {
+    assert.equal(classify(s)?.kind, "correction", s);
+  }
+});
+
+test("classify: normal requests and slash commands are ignored", () => {
+  for (const s of ["write a login test", "run the smoke tests", "/bstack:learn", "", "add a test for the cart page"]) {
+    assert.equal(classify(s), null, s);
+  }
+});
+
+test("capture-feedback: logs a correction and injects context in an initialized project", () => {
+  const sb = sandbox();
+  const r = run(hook("capture-feedback"), { prompt: "No, do not use waitForTimeout", session_id: "s1", cwd: sb.project }, sb.env);
+  assert.equal(r.status, 0);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.hookSpecificOutput.hookEventName, "UserPromptSubmit");
+  assert.match(out.hookSpecificOutput.additionalContext, /ESLint rule/);
+  const inbox = inboxOf(sb);
+  assert.equal(inbox.length, 1);
+  assert.equal(inbox[0].kind, "correction");
+  assert.equal(inbox[0].session_id, "s1");
+});
+
+test("capture-feedback: does nothing without .bstack/config.json", () => {
+  const sb = sandbox({ initialized: false });
+  const r = run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s1", cwd: sb.project }, sb.env);
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+  assert.equal(inboxOf(sb).length, 0);
+});
+
+test("capture-feedback: does nothing when learn.hook is false", () => {
+  const sb = sandbox({ config: { version: 2, learn: { hook: false } } });
+  const r = run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s1", cwd: sb.project }, sb.env);
+  assert.equal(r.stdout, "");
+  assert.equal(inboxOf(sb).length, 0);
+});
+
+test("capture-feedback: bad input fails open", () => {
+  const sb = sandbox();
+  const r = spawnSync("node", [hook("capture-feedback")], { input: "not json", env: sb.env, encoding: "utf8" });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+});
+
+// ---------- capture-failure ----------
+const { shouldLog } = await import("../hooks/capture-failure.mjs");
+
+test("capture-failure: ignores interrupts, permission denials, and guard messages", () => {
+  assert.equal(shouldLog({ error: "Command interrupted" }), false);
+  assert.equal(shouldLog({ error: "User rejected the tool use" }), false);
+  assert.equal(shouldLog({ error: "[bstack guard] Never bypass hooks" }), false);
+  assert.equal(shouldLog({ error: "x", is_interrupt: true }), false);
+  assert.equal(shouldLog({ error: "" }), false);
+  assert.equal(shouldLog({ error: "npm ERR! engine Unsupported: required node >=20" }), true);
+});
+
+test("capture-failure: logs a weak signal", () => {
+  const sb = sandbox();
+  run(hook("capture-failure"), { error: "Error: browserType.launch: Executable doesn't exist", tool_name: "Bash", tool_input: { command: "npx playwright test" }, session_id: "s2" }, sb.env);
+  const inbox = inboxOf(sb);
+  assert.equal(inbox.length, 1);
+  assert.equal(inbox[0].kind, "tool_failure");
+  assert.equal(inbox[0].strength, "weak");
+  assert.equal(inbox[0].input, "npx playwright test");
+});
+
+// ---------- guards ----------
+const bash = await import("../hooks/guard-bash.mjs");
+const files = await import("../hooks/guard-files.mjs");
+
+test("guard-bash: built-in deny and ask rules", () => {
+  const sb = sandbox();
+  const p = { guards: join(sb.project, ".bstack", "guards.json") };
+  assert.equal(bash.check("git commit --no-verify -m x", p)?.decision, "deny");
+  assert.equal(bash.check("git commit -n -m x", p)?.decision, "deny");
+  assert.equal(bash.check("rm -rf ~", p)?.decision, "deny");
+  assert.equal(bash.check("git push --force origin main", p)?.decision, "ask");
+  assert.equal(bash.check("git reset --hard HEAD~1", p)?.decision, "ask");
+  assert.equal(bash.check("git push origin main", p), null);
+  assert.equal(bash.check("npx playwright test", p), null);
+  assert.equal(bash.check("rm -rf node_modules", p), null);
+});
+
+test("guard-bash: learned guards from guards.json apply, bad entries are skipped", () => {
+  const sb = sandbox();
+  writeFileSync(
+    join(sb.project, ".bstack", "guards.json"),
+    JSON.stringify([
+      { tool: "bash", pattern: "npx playwright test --update-snapshots", decision: "ask", reason: "Snapshots change." },
+      { tool: "bash", pattern: "([unclosed", decision: "deny", reason: "bad regex" },
+      { tool: "bash", pattern: "x", decision: "maybe", reason: "bad decision" },
+    ]),
+  );
+  const r = run(hook("guard-bash"), { tool_input: { command: "npx playwright test --update-snapshots" }, cwd: sb.project }, sb.env);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.hookSpecificOutput.permissionDecision, "ask");
+  assert.match(out.hookSpecificOutput.permissionDecisionReason, /\[bstack guard\]/);
+  const ok = run(hook("guard-bash"), { tool_input: { command: "npx playwright test" }, cwd: sb.project }, sb.env);
+  assert.equal(ok.stdout, "");
+});
+
+test("guard-bash: does nothing in a project without bstack", () => {
+  const sb = sandbox({ initialized: false });
+  const r = run(hook("guard-bash"), { tool_input: { command: "git commit --no-verify" }, cwd: sb.project }, sb.env);
+  assert.equal(r.stdout, "");
+});
+
+test("guard-files: denies .env, keys, node_modules; allows .env.example", () => {
+  const sb = sandbox();
+  const p = { root: sb.data, guards: join(sb.project, ".bstack", "guards.json") };
+  assert.equal(files.check("/app/.env", p)?.decision, "deny");
+  assert.equal(files.check("/app/.env.local", p)?.decision, "deny");
+  assert.equal(files.check("/app/.env.example", p), null);
+  assert.equal(files.check("/home/u/.ssh/id_rsa", p)?.decision, "deny");
+  assert.equal(files.check("/app/node_modules/x/index.js", p)?.decision, "deny");
+  assert.equal(files.check(`${sb.data}/projects/x/inbox.jsonl`, p)?.decision, "deny");
+  assert.equal(files.check("/app/tests/login.spec.ts", p), null);
+});
+
+test("guard-files: denies .only in test files, allows it elsewhere", () => {
+  assert.equal(files.checkContent("/app/tests/a.spec.ts", "test.only('x', async () => {})")?.decision, "deny");
+  assert.equal(files.checkContent("/app/e2e/a.e2e.ts", "describe.only('x', () => {})")?.decision, "deny");
+  assert.equal(files.checkContent("/app/tests/a.spec.ts", "test('x', async () => {})"), null);
+  assert.equal(files.checkContent("/app/src/util.ts", "const only = 1; foo.only(2)"), null);
+  assert.equal(files.checkContent("/app/tests/a.spec.ts", "await expect(x).toBeVisible(); // not only"), null);
+});
+
+test("guard-files: newText reads Write, Edit, and MultiEdit inputs", () => {
+  assert.match(files.newText({ content: "A" }), /A/);
+  assert.match(files.newText({ new_string: "B" }), /B/);
+  assert.match(files.newText({ edits: [{ new_string: "C" }, { new_string: "D" }] }), /C\nD/);
+});
+
+test("guard-files: the hook denies a .only edit end to end", () => {
+  const sb = sandbox();
+  const r = run(hook("guard-files"), { tool_input: { file_path: join(sb.project, "tests", "a.spec.ts"), new_string: "test.only('a', () => {})" }, cwd: sb.project }, sb.env);
+  assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "deny");
+});
+
+// ---------- session-start and stop-nudge ----------
+const { buildContext } = await import("../hooks/session-start.mjs");
+
+test("session-start: lists pending signals and playbooks", () => {
+  const sb = sandbox();
+  run(hook("capture-feedback"), { prompt: "No, stop that", session_id: "s1", cwd: sb.project }, sb.env);
+  run(hook("capture-failure"), { error: "boom", tool_name: "Bash", tool_input: { command: "x" }, session_id: "s1" }, sb.env);
+  mkdirSync(join(sb.project, ".claude", "playbooks"), { recursive: true });
+  writeFileSync(join(sb.project, ".claude", "playbooks", "run-detox.md"), "---\nwhen: run Detox on a simulator\n---\n# Run Detox\n");
+  const r = run(hook("session-start"), { source: "startup", cwd: sb.project }, sb.env);
+  assert.match(r.stdout, /self-improving loop is active/);
+  assert.match(r.stdout, /Pending feedback: 2 signals \(0 lessons, 1 corrections, 1 tool failures/);
+  assert.match(r.stdout, /Run Detox: run Detox on a simulator/);
+  assert.equal(typeof buildContext, "function");
+});
+
+test("session-start: silent in a project without bstack, and after a compact", () => {
+  const off = sandbox({ initialized: false });
+  assert.equal(run(hook("session-start"), { source: "startup", cwd: off.project }, off.env).stdout, "");
+  const on = sandbox();
+  assert.equal(run(hook("session-start"), { source: "compact", cwd: on.project }, on.env).stdout, "");
+});
+
+test("stop-nudge: nudges once after 2 corrections in a session, never twice", () => {
+  const sb = sandbox();
+  const stop = () => run(hook("stop-nudge"), { session_id: "s9", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s9", cwd: sb.project }, sb.env);
+  assert.equal(stop().stdout, "");
+  run(hook("capture-feedback"), { prompt: "don't do that", session_id: "s9", cwd: sb.project }, sb.env);
+  assert.match(JSON.parse(stop().stdout).systemMessage, /\/bstack:learn/);
+  assert.equal(stop().stdout, "");
+});
+
+test("stop-nudge: respects stop_hook_active and tool failures do not count", () => {
+  const sb = sandbox();
+  run(hook("capture-failure"), { error: "e1", tool_name: "Bash", tool_input: {}, session_id: "s5" }, sb.env);
+  run(hook("capture-failure"), { error: "e2", tool_name: "Bash", tool_input: {}, session_id: "s5" }, sb.env);
+  assert.equal(run(hook("stop-nudge"), { session_id: "s5", cwd: sb.project }, sb.env).stdout, "");
+  run(hook("capture-feedback"), { prompt: "No", session_id: "s6", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "No again", session_id: "s6", cwd: sb.project }, sb.env);
+  assert.equal(run(hook("stop-nudge"), { session_id: "s6", stop_hook_active: true, cwd: sb.project }, sb.env).stdout, "");
+});
+
+// ---------- CLI ----------
+test("bstack-learn: archive moves signals out of the inbox", () => {
+  const sb = sandbox();
+  run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s1", cwd: sb.project }, sb.env);
+  run(hook("capture-feedback"), { prompt: "learn: always clean test data", session_id: "s1", cwd: sb.project }, sb.env);
+  const [a, b] = inboxOf(sb);
+  const r = runCli(["archive", a.id, "--outcome", "promoted", "--note", "eslint"], sb.env);
+  assert.match(r.stdout, /archived 1 as promoted; 1 remain/);
+  assert.deepEqual(inboxOf(sb).map((e) => e.id), [b.id]);
+  const bad = runCli(["archive", "nope", "--outcome", "ignored"], sb.env);
+  assert.match(bad.stdout, /unknown ids: nope/);
+  assert.equal(runCli(["archive", b.id], sb.env).status, 1);
+});
+
+test("bstack-learn: guards add validates input and rejects duplicates", () => {
+  const sb = sandbox();
+  const add = (extra) => runCli(["guards", "add", "--tool", "bash", "--decision", "ask", "--reason", "why", ...extra], sb.env);
+  assert.equal(add(["--pattern", "git push -f"]).status, 0);
+  assert.equal(add(["--pattern", "git push -f"]).status, 1);
+  assert.equal(add(["--pattern", "([bad"]).status, 1);
+  assert.equal(runCli(["guards", "add", "--tool", "web", "--pattern", "x", "--decision", "ask", "--reason", "r"], sb.env).status, 1);
+  const list = JSON.parse(runCli(["guards", "list"], sb.env).stdout);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].pattern, "git push -f");
+});
+
+test("bstack-learn: rules init creates the learned rules file once", () => {
+  const sb = sandbox();
+  const r1 = runCli(["rules", "init"], sb.env);
+  const file = r1.stdout.trim();
+  assert.equal(file, join(sb.project, ".claude", "rules", "bstack-learned.md"));
+  assert.match(readFileSync(file, "utf8"), /## Rules/);
+  writeFileSync(file, `${readFileSync(file, "utf8")}- Use getByRole.\n`);
+  runCli(["rules", "init"], sb.env);
+  assert.match(readFileSync(file, "utf8"), /Use getByRole/);
+});
+
+test("bstack-learn: reports need the pending line and can be marked done", () => {
+  const sb = sandbox();
+  assert.equal(runCli(["report", "save"], sb.env, "no status line").status, 1);
+  const saved = runCli(["report", "save"], sb.env, "status: pending\n# Dream\n");
+  assert.equal(saved.status, 0);
+  const file = saved.stdout.trim();
+  assert.equal(runCli(["report", "list", "--pending"], sb.env).stdout.trim(), file);
+  assert.equal(runCli(["report", "done", file], sb.env).status, 0);
+  assert.match(runCli(["report", "list", "--pending"], sb.env).stdout, /no reports/);
+  assert.equal(runCli(["report", "done", "/etc/passwd"], sb.env).status, 1);
+});
+
+test("bstack-learn: digest reads past transcripts and finds failures", () => {
+  const sb = sandbox();
+  const slugDir = sb.project.replace(/[/.]/g, "-");
+  const tdir = join(sb.env.BSTACK_HOME, ".claude", "projects", slugDir);
+  mkdirSync(tdir, { recursive: true });
+  const rows = [
+    { type: "user", message: { role: "user", content: "run the detox tests" } },
+    { type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "npx detox test" } }] } },
+    { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: "No simulator booted" }] } },
+    { type: "user", message: { role: "user", content: "<system-reminder>ignore me</system-reminder>" } },
+  ];
+  writeFileSync(join(tdir, "sess-1.jsonl"), rows.map((r) => JSON.stringify(r)).join("\n"));
+  const out = JSON.parse(runCli(["digest", "--days", "7"], sb.env).stdout);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].user, ["run the detox tests"]);
+  assert.equal(out[0].failures[0].error, "No simulator booted");
+  assert.match(out[0].failures[0].call, /npx detox test/);
+});
+
+test("bstack-learn: unknown command exits 1", () => {
+  const sb = sandbox();
+  assert.equal(runCli(["nope"], sb.env).status, 1);
+});

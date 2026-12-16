@@ -1,0 +1,30 @@
+// PreToolUse(Bash): deterministic rules that must not depend on the model remembering them.
+// Built-ins are below. /bstack:learn adds learned guards to .bstack/guards.json.
+import { customGuards, enabled, firstMatch, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
+
+/** [regex, decision, reason]. First match wins. Deny rules come first. */
+export const BUILTIN = [
+  [/\bgit\b[^|;&]*\s--no-verify\b/, "deny", "Never bypass git hooks with --no-verify. Fix what the hook reports."],
+  [/\bgit\b[^|;&]*\scommit\b[^|;&]*\s-n\b/, "deny", "`git commit -n` skips hooks. Fix what the hook reports."],
+  [/\brm\s+(-[a-zA-Z]*[rf][a-zA-Z]*\s+)+(\/|~|\$HOME|\.\.)(\/?\*?)?(\s|$)/, "deny", "Refusing a recursive delete of /, ~, $HOME, or a parent folder."],
+  [/\bgit\s+push\b[^|;&]*(\s--force(-with-lease)?\b|\s-f\b|\s\+\S)/, "ask", "Force-push rewrites remote history. Confirm with the user first."],
+  [/\bgit\s+reset\s+--hard\b/, "ask", "git reset --hard discards uncommitted work. Confirm first."],
+  [/\bgit\s+clean\s+-[a-zA-Z]*f/, "ask", "git clean -f deletes untracked files. Confirm first."],
+  [/\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/, "ask", "This discards all working-tree changes. Confirm first."],
+  [/\bgit\s+branch\s+-D\b/, "ask", "Force-deleting a branch can lose unmerged commits. Confirm first."],
+];
+
+export function check(command, p = paths()) {
+  return firstMatch([...BUILTIN, ...customGuards(p, "bash")], command);
+}
+
+if (isMain(import.meta.url)) {
+  try {
+    const input = await readInput();
+    const project = projectDir(input);
+    if (!enabled(project)) process.exit(0);
+    const hit = check(input?.tool_input?.command ?? "", paths(project));
+    if (hit) preToolDecision(hit.decision, `[bstack guard] ${hit.reason}`);
+  } catch {}
+  process.exit(0);
+}

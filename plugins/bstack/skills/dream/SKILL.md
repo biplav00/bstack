@@ -1,0 +1,59 @@
+---
+name: dream
+description: Offline self-review of past sessions. Reads recent Claude Code transcripts of this project for repeated mistakes, repeated corrections, and test procedures that keep being rediscovered. Writes playbooks and a report of proposals for /bstack:learn. Use between tasks or on a schedule, not during active work.
+argument-hint: "[days=14]"
+disable-model-invocation: true
+context: fork
+allowed-tools: Read Grep Glob Write Bash(bstack-learn *)
+---
+
+# /bstack:dream
+
+You run in a forked context and cannot ask the user anything.
+- You may write playbooks to this project's `.claude/playbooks/` only.
+- Everything else is a proposal: lint rules, guards, rules, conventions. Put these in the report. `/bstack:learn` gets the user's approval.
+
+Every `bstack-learn` call takes `--data "${CLAUDE_PLUGIN_DATA}"`. In this text, `L` means that command.
+The arguments are `$ARGUMENTS`. A number is the day window (default 14).
+
+If `.bstack/config.json` is missing, say "Run /bstack:init first." and stop.
+
+## 1. Load the evidence
+- `L where` gives the paths. Read the rules, guards, conventions, and playbooks that exist, so you do not propose known rules.
+- `L digest --days <N> --max-sessions 20` returns, for each session, the user's messages and the failed tool calls with their inputs.
+- `L list` shows signals that are already captured. Do not report those again.
+
+## 2. Find patterns (2 or more sessions, unless noted)
+- **Repeated failures:** the same command or tool fails the same way (wrong flag, missing env variable, emulator not started, wrong Node version, wrong path).
+- **Repeated corrections:** the user steers Claude the same way more than once (locators, waits, naming, test data, page objects).
+- **Rediscovered procedures:** steps worked out again from nothing, such as set up a test account, run one test on a device, read a trace, reproduce a flaky test.
+- **One session, high cost:** a long dead end that was solved at last. One time is enough for a playbook.
+- **Flaky tests:** the same test fixed or retried in several sessions. Report the root cause if the transcripts show it.
+
+Ignore one-time task details, anything already covered, and anything with secrets or personal data.
+
+## 3. Write
+- **Playbooks:** `.claude/playbooks/<slug>.md`, in this shape:
+  ```
+  ---
+  when: <one line: the task that must trigger this playbook>
+  ---
+  # <title>
+  ## Steps        (exact commands)
+  ## Pitfalls     (what went wrong before)
+  ## Source sessions
+  ```
+  If a playbook already covers it, update that file. Do not make a copy.
+- **Report:** pipe it to `L report save` with a heredoc. The first line must be exactly `status: pending`:
+  ```
+  status: pending
+  # Dream <date> — <project>, <N> sessions, <days> days
+  ## Proposed checks      (ESLint rules and guards. Each: the exact rule or `bstack-learn guards add …` command, and evidence)
+  ## Proposed rules       (each: rule text, target, evidence: session ids and dates)
+  ## Proposed conventions (project facts for .bstack/conventions.md)
+  ## Playbooks written
+  ## Noticed, not acted on
+  ```
+
+## 4. Return
+Write 3 to 5 lines: sessions scanned, playbooks written or updated, number of proposals, and the report path. Say that `/bstack:learn` reviews the proposals.

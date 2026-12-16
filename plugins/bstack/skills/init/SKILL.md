@@ -1,6 +1,6 @@
 ---
 name: init
-description: Set up bstack in the current project. Detects the test setup, writes .bstack/conventions.md, adds the lint config, and turns on the learning hook. Use when the user types /bstack:init or starts QA work in a project that has no .bstack folder.
+description: Set up bstack in the current project. Detects the test setup, writes .bstack/conventions.md, adds the lint config, and turns on the learning loop. Use when the user types /bstack:init or starts QA work in a project that has no .bstack folder.
 ---
 
 # init
@@ -17,9 +17,9 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/detect.mjs" "$PWD"
 
 Read the JSON. It tells you the target (web, mobile, API), tools, config files, test folders, layout folders, and usage signals.
 
-If `bstack.initialized` is true, tell the user bstack is already set up. Ask if they want to re-run. If yes, keep the existing `.bstack/lessons/` folder and the `bstack:lessons` block in `conventions.md`.
+If `bstack.initialized` is true, tell the user bstack is already set up. Ask if they want to run it again. If yes, keep `.bstack/guards.json` and the `.claude/rules/bstack-learned.md` file as they are, and only update `conventions.md` fields that are wrong.
 
-If `target` is `unknown` and there are no test files, this is a new project. Say so, and use the defaults in the `references/structure.md` of the target skill after you ask the user which target they need.
+If `target` is `unknown` and there are no test files, this is a new project. Say so. Ask which target the user needs, and use the defaults in the `references/structure.md` of that target skill.
 
 ## Step 2: Ask only what you cannot detect
 
@@ -30,37 +30,37 @@ Ask in ONE message. Skip any question that the detector already answered.
 3. Where do test cases and bugs live (Jira, TestRail, a sheet, Markdown in the repo)?
 4. Which environment must tests run against, and how do you get the test accounts?
 
-Give a default for each question so the user can answer "yes" or "default".
+Give a default for each question, so the user can answer "yes" or "default".
 
 ## Step 3: Write `.bstack/`
 
 Create these files:
 
-- `.bstack/conventions.md`: copy `templates/conventions.md` from this skill, and fill every field from the detector and the answers. Keep `<...>` only for facts that are really unknown. Do not write secrets.
+- `.bstack/conventions.md`: copy `templates/conventions.md` from this skill. Fill every field from the detector and the answers. Keep `<...>` only for facts that are really unknown. Do not write secrets.
 - `.bstack/config.json`:
   ```json
-  { "version": 1, "learn": { "hook": true } }
+  { "version": 2, "learn": { "hook": true } }
   ```
-- `.bstack/lessons/` (an empty folder with a `.gitkeep` file).
-- `.bstack/LESSONS.md` with the header `# Lessons index` and one blank line.
 
 Do not write code or run installs in this step.
 
+The hooks of the learning loop start working in this project when `.bstack/config.json` exists. Tell the user to restart Claude Code, or to start a new session, so the session-start notice loads.
+
 ## Step 4: Connect
 
-1. **CLAUDE.md**: add this block to the project `CLAUDE.md` (create the file if missing). If the block exists, replace it.
+1. **CLAUDE.md**: add this block to the project `CLAUDE.md` (create the file if it is missing). If the block exists, replace it.
    ```
    <!-- bstack:begin -->
    For QA work, read `.bstack/conventions.md` first. Use `/bstack:bstack-mode` to start a QA task.
-   When the user corrects you on test work, use the `learn` skill.
+   Learned rules are in `.claude/rules/bstack-learned.md`. Use `/bstack:learn` to turn corrections into permanent checks.
    <!-- bstack:end -->
    ```
-2. **.gitignore**: add `.bstack/state/` if it is not there. Keep `.bstack/` itself in git so the team shares the lessons.
-3. **Lint**: if the project has no ESLint config (`configs.eslint` and `configs.eslintLegacy` are empty):
+2. **Lint**: if the project has no ESLint config (`configs.eslint` and `configs.eslintLegacy` are empty):
    - Web target: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/playwright.eslint.config.mjs` to `eslint.config.mjs`.
    - Mobile target: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/detox.eslint.config.mjs`.
    - Name the packages to install (at the top of the config file) and the install command for the detected package manager. Run the install only after the user says yes.
-   - If the project already has an ESLint config, do not replace it. Show the rules from the bstack config that are missing and ask before you add them.
+   - If the project already has an ESLint config, do not replace it. Show the bstack rules that are missing and ask before you add them.
+3. **Git**: tell the user to commit `.bstack/` and `.claude/` (rules and playbooks), so the team shares what is learned. Raw feedback signals are stored outside the repository and are never committed.
 
 ## Step 5: Report
 
@@ -68,7 +68,7 @@ Write a short summary:
 
 - What you detected (target, tools, number of test files).
 - Files you made or changed.
-- What the user must do next (install packages, commit `.bstack/`).
+- What the user must do next (install packages, restart the session, commit `.bstack/`).
 - The first command to try: `/bstack:bstack-mode <task>`.
 
 ## Rules

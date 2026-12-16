@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+// bstack-learn: deterministic bookkeeping for the bstack learning loop. Skills call this, so the
+// model never edits loop state by hand. While the plugin is enabled it is on PATH (bin/ folder).
+//
+//   bstack-learn where                                 paths for this project
+//   bstack-learn stats | list [--session id] [--kind k] [--json]
+//   bstack-learn archive <id...> --outcome promoted|ignored|merged [--note "..."]
+//   bstack-learn digest [--days 14] [--max-sessions 20] [--exclude <session>]
+//   bstack-learn guards list
+//   bstack-learn guards add --tool bash|file --pattern <regex> --decision deny|ask --reason "..."
+//   bstack-learn rules init                            create the learned-rules file with its header; prints path
+//   bstack-learn report save < report.md               save a dream report (first line: `status: pending`)
+//   bstack-learn report list [--pending]
+//   bstack-learn report done <path>
+//
+// Global flags: --data <plugin data dir>, --project <project dir>. Empty values are ignored.
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const argv = process.argv.slice(2);
+const opts = {};
+const pos = [];
+const BOOL = new Set(["json", "pending"]);
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (a.startsWith("--")) {
+    const k = a.slice(2);
+    if (BOOL.has(k)) opts[k] = true;
+    else opts[k] = argv[++i] ?? "";
+  } else pos.push(a);
+}
+if (opts.data) process.env.BSTACK_DATA = opts.data;
+if (opts.project) process.env.BSTACK_PROJECT = opts.project;
+
+const { HOME, paths, readJson, readJsonl, slug, writeJson } = await import("../hooks/lib.mjs");
+const p = paths();
+const die = (msg) => {
+  console.error(`bstack-learn: ${msg}`);
+  process.exit(1);
+};
+const [cmd, sub] = pos;
+
+const RULES_HEADER = `# bstack learned rules
+
+Made by /bstack:learn from real feedback in this project. Claude Code loads this file in every session.
+Budget: about 40 rules. Past that, /bstack:learn review merges or removes old rules.
+Format: \`- <imperative rule>. <why, if not obvious> <!-- learned YYYY-MM-DD · signals: <ids> · source: correction|lesson|dream -->\`
+
+## Rules
+`;
+
+function digestSession(file, mtime) {
+  const clip = (s, n) => (s.length > n ? `${s.slice(0, n)}…` : s);
+  const textOf = (c) =>
+    typeof c === "string" ? c : Array.isArray(c) ? c.map((x) => (typeof x === "string" ? x : (x.text ?? (typeof x.content === "string" ? x.content : "")))).join(" ") : "";
+  // Harness-injected "user" turns that are not the human.
+  const NOISE = /^\s*(<(system-reminder|command-|local-command|task-notification|pasted_content)|Caveat:|\[Request interrupted)/;
+  const out = { session: file.split("/").pop().slice(0, -6), date: new Date(mtime).toISOString().slice(0, 10), user: [], failures: [] };
+  const calls = new Map();
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    if (!line) continue;
+    let ev;
+    try {
+      ev = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const c = ev.message?.content;
+    if (ev.type === "assistant" && Array.isArray(c))
+      for (const x of c) if (x.type === "tool_use") calls.set(x.id, `${x.name} ${clip(JSON.stringify(x.input ?? {}), 160)}`);
+    if (ev.type !== "user") continue;
+    if (typeof c === "string") {
+      if (!NOISE.test(c)) out.user.push(clip(c.trim(), 400));
+    } else if (Array.isArray(c))
+      for (const x of c) {
+        if (x.type === "tool_result" && x.is_error) out.failures.push({ call: calls.get(x.tool_use_id) ?? "?", error: clip(textOf(x.content), 300) });
+        else if (x.type === "text" && x.text && !NOISE.test(x.text)) out.user.push(clip(x.text.trim(), 400));
+      }
+  }
+  return out;
+}
+
+switch (cmd) {
+  case "where": {
+    const exists = (f) => (existsSync(f) ? f : `${f} (missing)`);
+    console.log(
+      JSON.stringify(
+        {
+          project: p.project,
+          data: p.base,
+          inbox: p.inbox,
+          conventions: exists(p.conventions),
+          rules: exists(p.rules),
+          guards: exists(p.guards),
+          playbooks: exists(p.playbooks),
+          transcripts: exists(p.transcripts),
+        },
+        null,
+        2,
+      ),
+    );
+    break;
+  }
+  case "stats": {
+    const inbox = readJsonl(p.inbox);
+    const counts = {};
+    for (const e of inbox) counts[e.kind] = (counts[e.kind] ?? 0) + 1;
+    console.log(JSON.stringify({ project: p.project, total: inbox.length, sessions: new Set(inbox.map((e) => e.session_id)).size, ...counts }));
+    break;
+  }
+  case "list": {
+    const rows = readJsonl(p.inbox).filter((e) => (!opts.session || e.session_id === opts.session) && (!opts.kind || e.kind === opts.kind));
+    if (opts.json) console.log(JSON.stringify(rows, null, 2));
+    else if (!rows.length) console.log("(inbox empty)");
+    else
+      for (const e of rows)
+        console.log(`${e.id}  ${String(e.ts).slice(0, 16)}  ${e.kind.padEnd(12)} ${e.tool ? `[${e.tool}] ` : ""}${String(e.text).replace(/\s+/g, " ").slice(0, 160)}`);
+    break;
+  }
+  case "archive": {
+    if (!["promoted", "ignored", "merged"].includes(opts.outcome)) die("archive requires --outcome promoted|ignored|merged");
+    const ids = new Set(pos.slice(1));
+    if (!ids.size) die("archive requires at least one id");
+    const inbox = readJsonl(p.inbox);
+    const hit = inbox.filter((e) => ids.has(e.id));
+    const keep = inbox.filter((e) => !ids.has(e.id));
+    const at = new Date().toISOString();
+    mkdirSync(p.base, { recursive: true });
+    for (const e of hit) appendFileSync(p.archive, `${JSON.stringify({ ...e, outcome: opts.outcome, note: opts.note, archived_at: at })}\n`);
+    writeFileSync(p.inbox, keep.map((e) => `${JSON.stringify(e)}\n`).join(""));
+    const missing = [...ids].filter((id) => !hit.some((e) => e.id === id));
+    console.log(`archived ${hit.length} as ${opts.outcome}; ${keep.length} remain${missing.length ? `; unknown ids: ${missing.join(" ")}` : ""}`);
+    break;
+  }
+  case "digest": {
+    const days = Number(opts.days || 14);
+    const max = Number(opts["max-sessions"] || 20);
+    const cutoff = Date.now() - days * 86_400_000;
+    const files = (existsSync(p.transcripts) && statSync(p.transcripts).isDirectory() ? readdirSync(p.transcripts) : [])
+      .filter((f) => f.endsWith(".jsonl"))
+      .map((f) => join(p.transcripts, f))
+      .map((file) => ({ file, mtime: statSync(file).mtimeMs }))
+      .filter((s) => s.mtime >= cutoff && !s.file.endsWith(`/${opts.exclude}.jsonl`))
+      .sort((a, b) => b.mtime - a.mtime)
+      .slice(0, max);
+    if (!files.length) die(`no transcripts in the last ${days} days under ${p.transcripts}`);
+    const out = files.map((s) => digestSession(s.file, s.mtime)).filter((d) => d.user.length || d.failures.length);
+    console.log(JSON.stringify(out, null, 1));
+    break;
+  }
+  case "guards": {
+    if (sub === "list") {
+      console.log(JSON.stringify(readJson(p.guards, []), null, 2));
+      break;
+    }
+    if (sub !== "add") die("usage: guards list | guards add --tool bash|file --pattern <re> --decision deny|ask --reason r");
+    const { tool, pattern, decision, reason } = opts;
+    if (!["bash", "file"].includes(tool)) die("--tool must be bash or file");
+    if (!["deny", "ask"].includes(decision)) die("--decision must be deny or ask");
+    if (!pattern || !reason) die("--pattern and --reason are required");
+    try {
+      new RegExp(pattern);
+    } catch (e) {
+      die(`invalid regex: ${e.message}`);
+    }
+    const list = readJson(p.guards, []);
+    if (list.some((g) => g.tool === tool && g.pattern === pattern)) die(`guard already exists in ${p.guards}`);
+    list.push({ tool, pattern, decision, reason, added: new Date().toISOString().slice(0, 10), ...(opts.signals ? { signals: opts.signals } : {}) });
+    writeJson(p.guards, list);
+    console.log(`added ${decision} guard to ${p.guards} (${list.length} total)`);
+    break;
+  }
+  case "rules": {
+    if (sub !== "init") die("usage: rules init");
+    if (!existsSync(p.rules)) {
+      mkdirSync(join(p.rules, ".."), { recursive: true });
+      writeFileSync(p.rules, RULES_HEADER);
+    }
+    console.log(p.rules);
+    break;
+  }
+  case "report": {
+    const dir = p.dreams;
+    if (sub === "save") {
+      const body = readFileSync(0, "utf8");
+      if (!body.startsWith("status: pending")) die("report must start with the line `status: pending`");
+      mkdirSync(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16);
+      const file = join(dir, `${stamp}.md`);
+      writeFileSync(file, body);
+      console.log(file);
+    } else if (sub === "list") {
+      const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => join(dir, f)) : [];
+      const rows = files.filter((f) => !opts.pending || readFileSync(f, "utf8").startsWith("status: pending"));
+      console.log(rows.length ? rows.join("\n") : "(no reports)");
+    } else if (sub === "done") {
+      const f = pos[2];
+      if (!f || !existsSync(f) || !f.startsWith(`${p.dreams}/`)) die("report done <path to a report from `report list`>");
+      writeFileSync(f, readFileSync(f, "utf8").replace(/^status: pending/, "status: processed"));
+      console.log(`marked processed: ${f}`);
+    } else die("usage: report save|list|done");
+    break;
+  }
+  default:
+    die(`unknown command "${cmd ?? ""}". See the header of ${process.argv[1]} for usage. (slug for this project: ${slug(p.project)})`);
+}

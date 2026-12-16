@@ -47,9 +47,6 @@ Keep this file under 150 lines. Run `/bstack:learn review` to clean it.
 - Test case tool: <Jira | TestRail | spreadsheet | Markdown in repo | none>
 - Bug tool and template: <Jira project, labels, severity names>
 
-## Rules from lessons
+## Learned rules
 
-Lessons that were approved from corrections go here. Each line: the rule, and the lesson ID.
-
-<!-- bstack:lessons:begin -->
-<!-- bstack:lessons:end -->
+This file holds project FACTS (commands, folders, accounts, environments). Imperative rules that came from your corrections are in `.claude/rules/bstack-learned.md`. Lint rules are in the ESLint config. Guards are in `.bstack/guards.json`. `/bstack:learn` writes to all of them after you approve.

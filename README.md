@@ -1,6 +1,6 @@
 # bstack
 
-Biplav's QA workflow skills for Claude Code. It is a small version of pstack, made for testing work.
+Biplav's QA workflow skills for Claude Code. It is a small version of pstack, made for testing work, with a self-improving loop.
 
 ## Install
 
@@ -9,7 +9,7 @@ Biplav's QA workflow skills for Claude Code. It is a small version of pstack, ma
 /plugin install bstack@bstack-marketplace
 ```
 
-To test it before you push changes, use the local folder:
+Requires Node 20 or newer in your PATH. To test before you push changes, use the local folder:
 
 ```
 /plugin marketplace add ./bstack
@@ -22,7 +22,7 @@ To test it before you push changes, use the local folder:
 /bstack:init
 ```
 
-It detects your test setup (Playwright, Detox, folders, existing style), asks a few questions, and writes `.bstack/conventions.md`. Skills then follow your project, not the defaults. Commit `.bstack/` so the team shares it.
+It detects your test setup (Playwright, Detox, folders, existing style), asks a few questions, and writes `.bstack/conventions.md`. Skills then follow your project, not the defaults. It also turns on the learning loop for that project. Restart Claude Code after init.
 
 ## Use
 
@@ -41,7 +41,6 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 | Skill | Use |
 |---|---|
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
-| `learn` | Self-improving loop. Records corrections, proposes permanent checks |
 | `bstack-mode` | Router. Picks the skill and verifies the work |
 | `test-cases` | Requirement to a reviewed test case table |
 | `test-plan` | Short test plan for a feature or release |
@@ -51,41 +50,70 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
 | `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
+| `learn` | The learning step of the self-improving loop |
+| `dream` | Review past sessions. Writes playbooks and a report of proposals |
+
+## Self-improving loop
+
+The design comes from [claude-learning-loop](https://github.com/biplav00/claude-learning-loop), limited to one project, with a check-first rule for QA.
+
+```
+ capture (hooks, automatic)                     learn (skills, you approve every change)
+ ────────────────────────────                   ───────────────────────────────────────────────
+ "no, don't…" / "why did you…"  ─┐
+ "learn: <lesson>"               ├─► inbox ─► /bstack:learn ─► lint rule · guard · rule · playbook · convention
+ failed commands                 ─┘             ▲
+ past session transcripts ───────► /bstack:dream ─► report
+```
+
+| Piece | What it does |
+|---|---|
+| `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first |
+| `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
+| `session-start` | Tells Claude the loop is on, how many signals wait, and which playbooks exist |
+| `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:learn` exists. It never blocks |
+| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push and `reset --hard`. Learned guards are in `.bstack/guards.json` |
+| `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
+| `/bstack:learn` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
+| `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
+| `bstack-curator` agent | The learn-or-ignore judge. A signal must be real, general, not already covered, and not derivable from code |
+| `bstack-learn` CLI | Deterministic bookkeeping, so the model never edits loop state by hand |
+
+**Check first.** Claude looks for the strongest place for each lesson, in this order: ESLint rule, guard, path-scoped rule, playbook, learned rule, convention fact. If a rule already exists and the mistake happened again, Claude proposes a stronger check.
+
+**Where things live**
+
+| What | Place | In git? |
+|---|---|---|
+| Project facts (commands, folders, accounts) | `.bstack/conventions.md` | Yes |
+| Learned rules (Claude Code loads them) | `.claude/rules/bstack-learned.md` | Yes |
+| Playbooks | `.claude/playbooks/*.md` | Yes |
+| Guards | `.bstack/guards.json` | Yes |
+| Raw signals, archive, dream reports | Plugin data folder (`bstack-learn where`) | No. They can hold conversation text |
+
+**Safety.** Hooks do nothing until `/bstack:init` made `.bstack/config.json`. Hooks fail open: an error never blocks you. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand.
 
 ## Lint checks (rules that cannot be ignored)
 
 A rule in a skill can be ignored. A lint rule cannot.
 
-1. Copy the config for your project to the project root as `eslint.config.mjs`:
+1. Copy the config for your project to the project root as `eslint.config.mjs` (`/bstack:init` offers this):
    - Web: `plugins/bstack/lint/playwright.eslint.config.mjs`
    - Mobile: `plugins/bstack/lint/detox.eslint.config.mjs`
 2. Install the packages named at the top of the config file.
-3. The plugin hook (`hooks/hooks.json`) runs ESLint after Claude edits a `*.spec.ts`, `*.e2e.ts`, or `*.test.ts` file. If lint fails, Claude must fix the file. The hook does nothing when the project has no ESLint config.
 
-The hook needs `node` and `npx` in your PATH.
+The `lint-tests` hook does nothing when the project has no ESLint config.
 
-## Self-improving loop
+## Develop
 
 ```
-you correct Claude ──► Stop hook sees a correction phrase ──► learn skill records a lesson
-                                                                   │
-        episode 1: save    episode 2: warn    episode 3: propose a permanent check
-                                                                   │
-                           you approve ──► lint rule | conventions.md | skill patch
+npm test
 ```
 
-- The hook runs only in projects with `.bstack/config.json` (made by `/bstack:init`). It uses no model call. It matches phrases from `hooks/markers.txt`. To use your own phrases (for example in Nepali), put them in `.bstack/markers.txt`.
-- Lessons are files in `.bstack/lessons/`, with an index in `.bstack/LESSONS.md`.
-- The skill looks for a deterministic check first (a lint rule), and writes prose only if no check is possible.
-- Claude never makes a permanent change without your approval. It never edits installed plugin files. For a change to a bstack skill, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo.
-- If a graduated lesson is broken again, Claude says so and proposes a stronger check.
-- `/bstack:learn review` removes old and duplicate lessons.
-- To turn the hook off: set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand.
-
-The design follows [RoboNET/claude-lessons](https://github.com/RoboNET/claude-lessons): a Stop hook, an episode counter, and escalation at three episodes. bstack adds the approval step and the lint-first rule.
+Hooks have no dependencies, fail open, and keep their side effects behind `isMain`. Tests use a fake HOME, data folder, and project. Change the `version` in `plugin.json` for each user-visible change.
 
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.
 2. Add the skill to the table in `bstack-mode`.
-3. Every time you correct the agent, ask: can a lint rule, a type, or a check catch this? If yes, add that check. Do not only add a line to a skill.
+3. Every time you correct the agent, ask: can a lint rule, a type, or a guard catch this? If yes, add that check. Do not only add a line to a skill.

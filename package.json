@@ -1,0 +1,9 @@
+{
+  "name": "bstack-marketplace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test plugins/bstack/tests/hooks.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
