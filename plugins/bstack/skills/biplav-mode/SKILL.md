@@ -69,6 +69,11 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
 - Copy the playbook's steps into your todo list word for word. Do not skip or merge steps.
 - If a project playbook in `.claude/playbooks/` also matches, it adds to or overrides the built-in one. The project playbook wins.
 - If no playbook fits (for example a test plan or an exploratory session), use the skill from Step 2 and the general rules below. Then verify (Step 4).
+- If no skill fits either (for example a load test, an accessibility audit, or CI setup for tests), do not force a skill:
+  1. Say so in one line, and name the closest skill.
+  2. Write a short playbook for this task: numbered steps, each with a "done when" condition, and the verify step last.
+  3. STOP. Wait for the user to approve it. Then run it like a built-in playbook.
+  4. At the end, offer to save it as a project playbook with `learn`.
 
 General rules for all work:
 
@@ -111,8 +116,21 @@ End every task with this report. A reviewer must be able to check each line.
 
 If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the stop nudge.
 
+## Pause and ask
+
+Stop and ask the user before you:
+
+- Change product code, even to make a test pass.
+- Skip, quarantine, or delete a test (`test.skip`, `xit`, `test.fixme`). A guard asks for you.
+- Update snapshot or screenshot baselines (`--update-snapshots`, `-u`). A guard asks for you.
+- Loosen an assertion or raise a timeout to make a test pass.
+- Run tests against production or a shared environment, or send real email, SMS, or payments.
+- Delete or overwrite shared test data, fixtures, or seed scripts.
+- File a bug in a tracker, or post to a team channel.
+
+Say what you want to do, why, and what could go wrong. Then wait.
+
 ## Rules
 
-- Do not change product code to make a test pass, unless the user asks.
 - If a test finds a real bug, do not hide it. Use `bug-report`.
 - Do not guess a requirement. Ask.

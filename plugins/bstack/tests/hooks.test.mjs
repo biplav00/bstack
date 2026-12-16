@@ -237,6 +237,18 @@ test("guard-files: denies .env, keys, node_modules; allows .env.example", () => 
   assert.equal(files.check("/app/tests/login.spec.ts", p), null);
 });
 
+test("router pause rules that say a guard asks are backed by a real guard", () => {
+  const text = readFileSync(join(root, "skills", "biplav-mode", "SKILL.md"), "utf8");
+  const lines = text.split("\n").filter((l) => l.includes("A guard asks for you"));
+  assert.ok(lines.length >= 2, "expected guarded pause rules");
+  for (const line of lines) {
+    for (const [, ex] of line.matchAll(/`([^`]+)`/g)) {
+      const hit = ex.startsWith("-") ? bash.check(`npx playwright test ${ex}`, {}) : files.checkContent("/app/tests/a.spec.ts", `${ex}('x', () => {})`);
+      assert.equal(hit?.decision, "ask", `no guard asks for ${ex}`);
+    }
+  }
+});
+
 test("guard-files: denies .only in test files, allows it elsewhere", () => {
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "test.only('x', async () => {})")?.decision, "deny");
   assert.equal(files.checkContent("/app/e2e/a.e2e.ts", "describe.only('x', () => {})")?.decision, "deny");
