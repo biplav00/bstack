@@ -55,6 +55,8 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 | `test-plan` | Short test plan for a feature or release |
 | `exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `bug-report` | Raw notes or a failing test to a clear bug report |
+| `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
+| `review-tests` | Adversarial review of tests. Verdict `ready` or `not ready` |
 | `test-structure` | Test levels, naming, test design, data, review checklist |
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
@@ -85,6 +87,8 @@ The design is limited to one project. It adds a check-first rule for QA: a lint 
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
 | `/bstack:learn` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
 | `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
+| `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
+| `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |
 | `bstack-curator` agent | The learn-or-ignore judge. A signal must be real, general, not already covered, and not derivable from code |
 | `bstack-learn` CLI | Deterministic bookkeeping, so the model never edits loop state by hand |
 

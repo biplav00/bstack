@@ -44,6 +44,8 @@ One line:
 | `/bstack:test-plan` | Short plan for a feature or release |
 | `/bstack:exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `/bstack:bug-report` | Notes or a failing test to a clear bug report |
+| `/bstack:repro-first` | Make a failure happen first, then fix it. Saves the proof |
+| `/bstack:review-tests` | Strict review of test code. Finds tests that pass when the product is broken |
 | `/bstack:playwright-tests` | Web tests (Playwright, TypeScript) |
 | `/bstack:detox-tests` | Mobile tests (Detox, React Native) |
 | `/bstack:api-tests` | API tests |

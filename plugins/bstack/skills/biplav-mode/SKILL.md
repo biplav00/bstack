@@ -41,7 +41,9 @@ If one fact is missing and you cannot find it in the repository, ask one short q
 | New feature, ticket, or "what should I test" | `test-cases` first |
 | Release or feature test plan | `test-plan` |
 | Manual exploration of a feature | `exploratory-notes` |
+| A test is flaky or fails, or a bug needs proof | `repro-first` first, then `bug-report` if the product is wrong |
 | A bug found, or a test fails because of the product | `bug-report` |
+| "Review these tests", or tests ready to hand over | `review-tests` |
 | Automate: web app (browser) | `playwright-tests` |
 | Automate: mobile app (React Native) | `detox-tests` |
 | Automate: API (REST or GraphQL) | `api-tests` |
@@ -50,6 +52,8 @@ If one fact is missing and you cannot find it in the repository, ask one short q
 Always read `test-structure` before you write or review automated tests.
 
 Read the full SKILL.md of the chosen skill before you start work.
+
+**Models by role.** For large drafting (many cases, a full test plan), use the `bstack-drafter` agent (fast model). For a review of many files, use the `bstack-reviewer` agent (strong model). Check the result yourself before you show it.
 
 ## Step 3: Plan before code
 
@@ -72,9 +76,11 @@ If the user gives a clear, small task ("fix this flaky test"), skip the plan and
 
 Show your work: give the command you ran and what you saw.
 
-- Run the tests you wrote. Run them three times. If one run fails, the test is flaky: fix it.
+- Run the tests you wrote. Run them three times. If one run fails, the test is flaky: use `repro-first`.
+- For new tests in more than one file, run `review-tests` and fix every `high` finding before you report.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
+- Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.
 - Report: what you tested, what you found, and the command to run the tests again. List the cases that are not automated.
 
 ## Step 6: Learn

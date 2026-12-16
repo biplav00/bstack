@@ -36,6 +36,7 @@ export function paths(project = projectDir()) {
     archive: join(base, "archive.jsonl"),
     state: join(base, "state.json"),
     dreams: join(base, "dreams"),
+    evidence: join(base, "evidence"),
     config: join(project, ".bstack", "config.json"),
     conventions: join(project, ".bstack", "conventions.md"),
     guards: join(project, ".bstack", "guards.json"),

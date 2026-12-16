@@ -1,0 +1,36 @@
+---
+name: repro-first
+description: Make the failure happen first, then fix or report it. Use before you fix a flaky test, fix a failing test, or write a bug report. Gives a failing run as proof.
+---
+
+# repro-first
+
+Do not fix what you cannot reproduce. Do not report what you cannot reproduce.
+
+## Steps
+
+1. **State the failure.** One sentence: what should happen, and what happens.
+2. **Reproduce.** Run the smallest command that fails. Run a flaky test 10 times (`--repeat-each=10` in Playwright, or a loop). Record how many runs fail.
+3. **Decide the cause.** Use the failing output, not a guess.
+   - The product is wrong: go to `bug-report`. Do not change the test to hide it.
+   - The test is wrong: fix the test.
+   - Timing or data: wait for a condition, or isolate the data. Never add a fixed wait.
+4. **Fix one thing.**
+5. **Prove the fix.** Run the same command the same number of times. All runs must pass.
+6. **Save the evidence.** Write the commands and results to a file with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"`. Give the file path in your report.
+
+## Cannot reproduce
+
+Say so. Give the command you ran, how many times, and the result. Ask the user for more detail (environment, data, steps). Do not change code on a guess.
+
+## Evidence file format
+
+```
+# <title>
+Failure: <one sentence>
+Command: <exact command>
+Before: <x of N runs failed> <key error line>
+Cause: <one sentence>
+Change: <file and what changed>
+After: <0 of N runs failed>
+```

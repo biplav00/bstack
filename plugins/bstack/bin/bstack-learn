@@ -12,6 +12,8 @@
 //   bstack-learn report save < report.md               save a dream report (first line: `status: pending`)
 //   bstack-learn report list [--pending]
 //   bstack-learn report done <path>
+//   bstack-learn evidence save [--title t] < run.md    save a run log (commands, results); prints path
+//   bstack-learn evidence list [--last n]
 //
 // Global flags: --data <plugin data dir>, --project <project dir>. Empty values are ignored.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -199,6 +201,25 @@ switch (cmd) {
       writeFileSync(f, readFileSync(f, "utf8").replace(/^status: pending/, "status: processed"));
       console.log(`marked processed: ${f}`);
     } else die("usage: report save|list|done");
+    break;
+  }
+  case "evidence": {
+    const dir = p.evidence;
+    if (sub === "save") {
+      const body = readFileSync(0, "utf8");
+      if (!body.trim()) die("evidence save needs the run log on stdin");
+      mkdirSync(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16);
+      const name = (opts.title || "run").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "run";
+      let file = join(dir, `${stamp}-${name}.md`);
+      for (let n = 2; existsSync(file); n++) file = join(dir, `${stamp}-${name}-${n}.md`);
+      writeFileSync(file, body);
+      console.log(file);
+    } else if (sub === "list") {
+      const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md")).sort().map((f) => join(dir, f)) : [];
+      const last = Number(opts.last) > 0 ? Number(opts.last) : files.length;
+      console.log(files.length ? files.slice(-last).join("\n") : "(no evidence)");
+    } else die("usage: evidence save [--title t] | evidence list [--last n]");
     break;
   }
   default:

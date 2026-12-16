@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test plugins/bstack/tests/hooks.test.mjs"
+    "test": "node --test plugins/bstack/tests/hooks.test.mjs plugins/bstack/tests/plugin.test.mjs"
   },
   "engines": { "node": ">=20" }
 }
