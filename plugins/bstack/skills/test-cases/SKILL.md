@@ -34,7 +34,7 @@ Use this exact format:
 
 | ID | Title | Priority | Level | Automate | Precondition | Steps | Expected result |
 |---|---|---|---|---|---|---|---|
-| TC-001 | User can log in with valid credentials | P0 | UI | Yes | Registered user | 1. Open login. 2. Enter email and password. 3. Tap Log in. | Home screen shows |
+| TC-001 | User can log in with valid credentials | P0 | UI | Yes | Registered user | 1. Open login. 2. Enter email and password. 3. Click Log in. | Home screen shows |
 | TC-002 | Login rejects a wrong password | P1 | API | Yes | Registered user | POST /login with a wrong password | 401 and error message |
 
 Column rules:

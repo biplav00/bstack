@@ -12,7 +12,7 @@ Show the user how to use bstack. Use the text below. Keep it short. Do not add e
 ## Step 1: Check the project status (silent)
 
 - Read `.bstack/config.json` in the current project.
-- If it exists, run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" stats` to see how many feedback signals wait.
+- If it exists, run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" stats` to see how many feedback signals are pending.
 - Run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" update status` to see the installed version and the newest known version.
 
 ## Step 2: Show this guide
@@ -20,7 +20,7 @@ Show the user how to use bstack. Use the text below. Keep it short. Do not add e
 ### Status
 One line:
 - Not set up: "This project is not set up. Run `/bstack:init` first."
-- Set up: "This project is set up. The learning loop is `on` or `off` (from `learn.hook`). N feedback signals wait." If N is 2 or more, add: "Run `/bstack:learn`."
+- Set up: "This project is set up. The learning loop is `on` or `off` (from `learn.hook`). N feedback signals are pending." If N is 2 or more, add: "Run `/bstack:learn`."
 
 ### Version
 One line: "bstack version X." If `newer` is `true`, add: "Version Y is available. Run `/bstack:update`."
@@ -66,7 +66,7 @@ Claude learns from your corrections, in this project only.
 2. Run `/bstack:learn`. Claude shows a table of proposals. Nothing changes before you say yes.
 3. Sometimes run `/bstack:dream` to find repeated problems in old sessions.
 
-Lessons become, in this order of preference: an ESLint rule, a guard, a rule, a playbook, or a project fact. Learned files are in `.bstack/` and `.claude/`. Commit them so your team gets them.
+Lessons become, in this order of preference: an ESLint rule, a guard, a path-scoped rule, a playbook, a learned rule, or a convention fact. Learned files are in `.bstack/` and `.claude/`. They stay out of git, local to you.
 
 ### Fix a problem
 | Problem | Do this |

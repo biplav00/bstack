@@ -74,6 +74,7 @@ Rules:
 - Each test passes alone, in any order, and in parallel.
 - A test must not need a clean database. It must create what it needs.
 - Shared state (a logged-in user, a seeded record) is read-only. If a test changes it, make a new copy.
+- Run counts: 3 passing runs to call a test done. 10 runs (5 on a mobile device) to reproduce a flaky test.
 
 ## 7. Failure must be clear
 
