@@ -7,6 +7,7 @@ description: Write, fix, or review automated API tests (REST or GraphQL). Use fo
 
 ## Before you write
 
+0. Read the `test-structure` skill. If the project has no layout yet, read `references/structure.md` in this skill (clients, schemas, factories, fixtures with cleanup).
 1. Read the API spec (OpenAPI, Postman collection, or docs) and the existing API tests. Copy their style.
 2. Find out how authentication works and how to get a token.
 3. Find out which environment is safe for tests. Never test against production data.

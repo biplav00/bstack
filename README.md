@@ -5,11 +5,11 @@ Biplav's QA workflow skills for Claude Code. It is a small version of pstack, ma
 ## Install
 
 ```
-/plugin marketplace add <your-github-user>/bstack
+/plugin marketplace add biplav00/bstack
 /plugin install bstack@bstack-marketplace
 ```
 
-To test it before you push to GitHub, use the local folder:
+To test it before you push changes, use the local folder:
 
 ```
 /plugin marketplace add ./bstack
@@ -19,21 +19,40 @@ To test it before you push to GitHub, use the local folder:
 ## Use
 
 ```
+/bstack:bstack-mode write test cases for the checkout coupon ticket
 /bstack:bstack-mode write Playwright tests for the login page
-/bstack:bstack-mode fix the flaky Detox test in e2e/checkout.test.ts
+/bstack:bstack-mode fix the flaky Detox test in e2e/checkout.e2e.ts
 /bstack:bstack-mode test the POST /orders endpoint
+/bstack:bstack-mode write a bug report from these notes
 ```
 
-`bstack-mode` is the router. It reads the task and picks one skill.
+`bstack-mode` is the router. It reads the task and picks one skill. For a new feature it writes a test case table first and waits for your approval before it writes code.
 
 ## Skills
 
 | Skill | Use |
 |---|---|
 | `bstack-mode` | Router. Picks the skill and verifies the work |
-| `playwright-tests` | Web tests (Playwright, TypeScript) |
-| `detox-tests` | Mobile tests (Detox, React Native) |
-| `api-tests` | API tests (REST, GraphQL) |
+| `test-cases` | Requirement to a reviewed test case table |
+| `test-plan` | Short test plan for a feature or release |
+| `exploratory-notes` | Charter, notes, and debrief for a manual session |
+| `bug-report` | Raw notes or a failing test to a clear bug report |
+| `test-structure` | Test levels, naming, test design, data, review checklist |
+| `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
+| `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
+| `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
+
+## Lint checks (rules that cannot be ignored)
+
+A rule in a skill can be ignored. A lint rule cannot.
+
+1. Copy the config for your project to the project root as `eslint.config.mjs`:
+   - Web: `plugins/bstack/lint/playwright.eslint.config.mjs`
+   - Mobile: `plugins/bstack/lint/detox.eslint.config.mjs`
+2. Install the packages named at the top of the config file.
+3. The plugin hook (`hooks/hooks.json`) runs ESLint after Claude edits a `*.spec.ts`, `*.e2e.ts`, or `*.test.ts` file. If lint fails, Claude must fix the file. The hook does nothing when the project has no ESLint config.
+
+The hook needs `node` and `npx` in your PATH.
 
 ## Add a skill
 

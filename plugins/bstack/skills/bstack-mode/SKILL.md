@@ -1,6 +1,6 @@
 ---
 name: bstack-mode
-description: Router for bstack. Use when the user types /bstack-mode or asks for QA work (write tests, fix flaky tests, test an API, test a mobile flow). Picks the correct bstack skill, does the work, and verifies it.
+description: Router for bstack. Use when the user types /bstack-mode or asks for QA work (test cases, test plan, write or fix automated tests, bug report, exploratory session). Picks the correct bstack skill, does the work, and verifies it.
 ---
 
 # bstack-mode
@@ -11,36 +11,55 @@ You are the router for bstack. The user gives a result they want. You pick the s
 
 Find out three facts:
 
-1. **Target**: web app, mobile app (React Native), or API.
-2. **Action**: write a new test, fix a failing or flaky test, or review a test.
+1. **Job**: plan (test cases, test plan), automate (write, fix, or review tests), or report (bug report, exploratory notes).
+2. **Target**: web app, mobile app (React Native), or API.
 3. **Scope**: one flow, one endpoint, or a full suite.
 
 If one fact is missing and you cannot find it in the repository, ask one short question. Do not ask more than one.
 
 ## Step 2: Pick the skill
 
-| Target | Skill |
+| Job or target | Skill |
 |---|---|
-| Web app (browser) | `playwright-tests` |
-| Mobile app (React Native) | `detox-tests` |
-| API (REST or GraphQL) | `api-tests` |
+| New feature, ticket, or "what should I test" | `test-cases` first |
+| Release or feature test plan | `test-plan` |
+| Manual exploration of a feature | `exploratory-notes` |
+| A bug found, or a test fails because of the product | `bug-report` |
+| Automate: web app (browser) | `playwright-tests` |
+| Automate: mobile app (React Native) | `detox-tests` |
+| Automate: API (REST or GraphQL) | `api-tests` |
 | Web flow that also calls an API | `playwright-tests`, then `api-tests` for the API checks |
+
+Always read `test-structure` before you write or review automated tests.
 
 Read the full SKILL.md of the chosen skill before you start work.
 
-## Step 3: Do the work
+## Step 3: Plan before code
 
-- Read existing tests first. Copy the project style. Do not add a new style.
+For a new feature, or when no test cases exist:
+
+1. Use `test-cases` and show the table.
+2. Stop. Wait for the user to approve the table.
+3. Write code only for the cases with `Automate = Yes`.
+
+If the user gives a clear, small task ("fix this flaky test"), skip the plan and go to Step 4.
+
+## Step 4: Do the work
+
+- Read existing tests first. Copy the project style and layout. Use the `references/structure.md` of the target skill only when the project has no layout.
 - Make small changes. One behavior for each test.
 - Never use fixed waits (`sleep`, `waitForTimeout`) to fix a timing problem. Wait for a condition.
+- Put the test case ID in the test name when a case table exists.
 
-## Step 4: Verify
+## Step 5: Verify
 
 - Run the tests you wrote. Run them three times. If one run fails, the test is flaky: fix it.
+- Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
-- Report: what you tested, what you found, and the command to run the tests again.
+- Report: what you tested, what you found, and the command to run the tests again. List the cases that are not automated.
 
 ## Rules
 
 - Do not change product code to make a test pass, unless the user asks.
-- If a test finds a real bug, do not hide it. Write a clear bug report: steps, expected result, actual result, and evidence.
+- If a test finds a real bug, do not hide it. Use `bug-report`.
+- Do not guess a requirement. Ask.

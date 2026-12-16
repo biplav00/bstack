@@ -7,6 +7,7 @@ description: Write, fix, or review Playwright tests in TypeScript for web apps. 
 
 ## Before you write
 
+0. Read the `test-structure` skill. If the project has no layout yet, read `references/structure.md` in this skill (folders, page objects, fixtures, config).
 1. Read `playwright.config.ts` and two or three existing tests. Copy their style.
 2. Find out if the project uses page objects or fixtures. Use them.
 3. Find out how test data is made. Do not depend on data that another test makes.

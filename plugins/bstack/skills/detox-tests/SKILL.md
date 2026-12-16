@@ -7,6 +7,7 @@ description: Write, fix, or review Detox end-to-end tests for React Native mobil
 
 ## Before you write
 
+0. Read the `test-structure` skill. If the project has no layout yet, read `references/structure.md` in this skill (folders, screen objects, testID convention, state reset, config).
 1. Read `.detoxrc.js` (or `.detoxrc.json`) and the existing tests in `e2e/`. Copy their style.
 2. Find out which configuration to use (iOS simulator or Android emulator).
 3. Find out how the app resets state between tests.
