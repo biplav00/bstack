@@ -116,11 +116,14 @@ The design is limited to one project. It adds a check-first rule for QA: a lint 
 
 | What | Place | In git? |
 |---|---|---|
-| Project facts (commands, folders, accounts) | `.bstack/conventions.md` | Yes |
-| Learned rules (Claude Code loads them) | `.claude/rules/bstack-learned.md` | Yes |
-| Playbooks | `.claude/playbooks/*.md` | Yes |
-| Guards | `.bstack/guards.json` | Yes |
+| Project facts (commands, folders, accounts) | `.bstack/conventions.md` | No (ignored) |
+| Learned rules (Claude Code loads them) | `.claude/rules/bstack-learned.md` | No (ignored) |
+| Playbooks | `.claude/playbooks/*.md` | No (ignored) |
+| Guards | `.bstack/guards.json` | No (ignored) |
+| Notes for Claude (the bstack block) | `CLAUDE.local.md` | No (ignored) |
 | Raw signals, archive, dream reports | Plugin data folder (`bstack-learn where`) | No. They can hold conversation text |
+
+**Always ignored.** bstack is a personal tool, so it keeps its files out of git. `/bstack:init` and each session start add them to `.git/info/exclude`. That file is local to you. `.gitignore` and the team repository do not change. Run `bstack-learn ignore` to do it by hand. If git already tracks one of these files, run `git rm --cached <path>` once. It uses `CLAUDE.local.md`, so the team's `CLAUDE.md` stays untouched.
 
 **Safety.** Hooks do nothing until `/bstack:init` made `.bstack/config.json`. Hooks fail open: an error never blocks you. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand.
 

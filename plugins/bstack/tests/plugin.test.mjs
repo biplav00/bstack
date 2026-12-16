@@ -229,3 +229,70 @@ test("update: CLI check stores the answer, keeps it when GitHub fails, and repor
   assert.ok(failed.checkedAt);
   assert.equal(run(["update", "wat"]).status, 1);
 });
+
+// ---- keep bstack files out of git ----
+const lib = await import("../hooks/lib.mjs");
+import { execFileSync } from "node:child_process";
+
+function gitProject() {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-git-"));
+  execFileSync("git", ["init", "-q", dir]);
+  return dir;
+}
+const excludeOf = (dir) => readFileSync(join(dir, ".git", "info", "exclude"), "utf8");
+const gitIgnored = (dir, f) => spawnSync("git", ["-C", dir, "check-ignore", "-q", f]).status === 0;
+
+test("ignore: adds bstack files to .git/info/exclude once, and git ignores them", () => {
+  const dir = gitProject();
+  assert.equal(lib.ensureIgnored(dir), "added");
+  assert.equal(lib.ensureIgnored(dir), "present");
+  const text = excludeOf(dir);
+  for (const f of lib.IGNORE_FILES) assert.equal(text.split("\n").filter((l) => l === `/${f}`).length, 1, f);
+  for (const f of [".bstack/config.json", ".claude/rules/bstack-learned.md", ".claude/playbooks/a.md", "CLAUDE.local.md"]) assert.ok(gitIgnored(dir, f), `${f} must be ignored`);
+  assert.ok(!gitIgnored(dir, "CLAUDE.md"), "the team CLAUDE.md must not be ignored");
+  assert.ok(!gitIgnored(dir, ".claude/rules/team-rule.md"), "other rules must not be ignored");
+  assert.ok(!existsSync(join(dir, ".gitignore")), ".gitignore must not be created");
+});
+
+test("ignore: keeps existing exclude lines, adds only missing lines, works in a subfolder and without git", () => {
+  const dir = gitProject();
+  writeFileSync(join(dir, ".git", "info", "exclude"), "*.log");
+  assert.equal(lib.ensureIgnored(dir), "added");
+  assert.match(excludeOf(dir), /^\*\.log\n# bstack/);
+  const sub = join(dir, "apps", "web");
+  mkdirSync(sub, { recursive: true });
+  assert.equal(lib.ensureIgnored(sub), "added");
+  assert.ok(gitIgnored(dir, "apps/web/.bstack/config.json"));
+  assert.ok(!gitIgnored(dir, "apps/other/.bstack/config.json"), "other folders stay visible");
+  assert.equal(lib.ensureIgnored(mkdtempSync(join(tmpdir(), "bstack-nogit-"))), "no-git");
+});
+
+test("ignore: works in a git worktree, and the session hook and CLI call it", () => {
+  const main = gitProject();
+  execFileSync("git", ["-C", main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"]);
+  const wt = join(mkdtempSync(join(tmpdir(), "bstack-wt-")), "wt");
+  execFileSync("git", ["-C", main, "worktree", "add", "-q", wt]);
+  assert.equal(lib.ensureIgnored(wt), "added");
+  assert.ok(gitIgnored(wt, ".bstack/config.json"));
+
+  const env = sandbox();
+  execFileSync("git", ["init", "-q", env.CLAUDE_PROJECT_DIR]);
+  const out = spawnSync("node", [join(root, "bin", "bstack-learn"), "ignore"], { env, encoding: "utf8" });
+  assert.equal(out.stdout.trim(), "added");
+  assert.equal(spawnSync("node", [join(root, "bin", "bstack-learn"), "ignore"], { env, encoding: "utf8" }).stdout.trim(), "present");
+
+  const env2 = sandbox();
+  execFileSync("git", ["init", "-q", env2.CLAUDE_PROJECT_DIR]);
+  mkdirSync(join(env2.CLAUDE_PROJECT_DIR, ".bstack"), { recursive: true });
+  writeFileSync(join(env2.CLAUDE_PROJECT_DIR, ".bstack", "config.json"), JSON.stringify({ version: 2, learn: { hook: true } }));
+  const r = spawnSync("node", [join(root, "hooks", "session-start.mjs")], { input: JSON.stringify({ source: "startup" }), env: env2, encoding: "utf8" });
+  assert.equal(r.status, 0);
+  assert.ok(gitIgnored(env2.CLAUDE_PROJECT_DIR, ".bstack/config.json"), "session start must add the ignore lines");
+});
+
+test("init skill does not touch the team's CLAUDE.md or tell the user to commit bstack files", () => {
+  const t = readFileSync(join(skillsDir, "init", "SKILL.md"), "utf8");
+  assert.match(t, /CLAUDE\.local\.md/);
+  assert.match(t, /bstack-learn ignore/);
+  assert.doesNotMatch(t, /tell the user to commit/i);
+});

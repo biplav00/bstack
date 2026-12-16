@@ -14,6 +14,7 @@
 //   bstack-learn report done <path>
 //   bstack-learn evidence save [--title t] < run.md    save a run log (commands, results); prints path
 //   bstack-learn evidence list [--last n]
+//   bstack-learn ignore                                keep bstack files out of git (.git/info/exclude); prints added|present|no-git
 //   bstack-learn update status                         installed version, newest known version, newer yes or no
 //   bstack-learn update check                          ask GitHub for the newest version now, then show status
 //
@@ -223,6 +224,11 @@ switch (cmd) {
       const last = Number(opts.last) > 0 ? Number(opts.last) : files.length;
       console.log(files.length ? files.slice(-last).join("\n") : "(no evidence)");
     } else die("usage: evidence save [--title t] | evidence list [--last n]");
+    break;
+  }
+  case "ignore": {
+    const { ensureIgnored } = await import("../hooks/lib.mjs");
+    console.log(ensureIgnored(p.project));
     break;
   }
   case "update": {

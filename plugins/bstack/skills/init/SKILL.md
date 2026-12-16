@@ -48,7 +48,7 @@ The hooks of the learning loop start working in this project when `.bstack/confi
 
 ## Step 4: Connect
 
-1. **CLAUDE.md**: add this block to the project `CLAUDE.md` (create the file if it is missing). If the block exists, replace it.
+1. **CLAUDE.local.md**: add this block to `CLAUDE.local.md` in the project root (create the file if it is missing). Do not edit the team's `CLAUDE.md`. If the block exists, replace it.
    ```
    <!-- bstack:begin -->
    For QA work, read `.bstack/conventions.md` first. Use `/bstack:biplav-mode` to start a QA task.
@@ -60,7 +60,7 @@ The hooks of the learning loop start working in this project when `.bstack/confi
    - Mobile target: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/detox.eslint.config.mjs`.
    - Name the packages to install (at the top of the config file) and the install command for the detected package manager. Run the install only after the user says yes.
    - If the project already has an ESLint config, do not replace it. Show the bstack rules that are missing and ask before you add them.
-3. **Git**: tell the user to commit `.bstack/` and `.claude/` (rules and playbooks), so the team shares what is learned. Raw feedback signals are stored outside the repository and are never committed.
+3. **Git**: run `bstack-learn ignore --data "${CLAUDE_PLUGIN_DATA}"`. It adds the bstack files (`.bstack/`, `.claude/rules/bstack-learned.md`, `.claude/playbooks/`, `CLAUDE.local.md`) to `.git/info/exclude`. This is local to the user: `.gitignore` and the team repository do not change. Do not commit these files. If a file is already tracked by git, tell the user that git keeps tracking it until they run `git rm --cached <path>`. Raw feedback signals are stored outside the repository.
 
 ## Step 5: Report
 
@@ -68,7 +68,7 @@ Write a short summary:
 
 - What you detected (target, tools, number of test files).
 - Files you made or changed.
-- What the user must do next (install packages, restart the session, commit `.bstack/`).
+- What the user must do next (install packages, restart the session).
 - The first command to try: `/bstack:biplav-mode <task>`.
 
 ## Rules

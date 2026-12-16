@@ -1,6 +1,6 @@
 // SessionStart: tell Claude the loop is on, how much feedback waits, and which playbooks exist.
 // Plugins cannot ship a CLAUDE.md, so this is how the loop reaches the model.
-import { enabled, isMain, listPlaybooks, paths, projectDir, readInput, readJsonl } from "./lib.mjs";
+import { enabled, ensureIgnored, isMain, listPlaybooks, paths, projectDir, readInput, readJsonl } from "./lib.mjs";
 
 export const MAX_PLAYBOOKS = 30;
 
@@ -31,6 +31,7 @@ if (isMain(import.meta.url)) {
     const input = await readInput();
     const project = projectDir(input);
     if (!enabled(project) || input.source === "compact") process.exit(0);
+    ensureIgnored(project);
     console.log(buildContext(paths(project)));
   } catch {}
   process.exit(0);

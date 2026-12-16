@@ -1,9 +1,9 @@
 // Shared helpers for bstack hooks and the `bstack-learn` CLI. Zero dependencies. Node >= 20.
 // The learning loop is limited to project scope. See the README for the design.
 import { randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const HOME = process.env.BSTACK_HOME || homedir();
@@ -154,3 +154,50 @@ export function firstMatch(rules, subject) {
 
 /** True when the module is run directly (not imported by tests). */
 export const isMain = (metaUrl) => metaUrl === pathToFileURL(process.argv[1] ?? "").href;
+
+// ---- keep bstack files out of git ----
+// bstack is a personal tool. Its files go in `.git/info/exclude` (local, never committed), so the
+// team repository never sees them and `.gitignore` stays untouched.
+export const IGNORE_FILES = [".bstack/", ".claude/rules/bstack-learned.md", ".claude/playbooks/", "CLAUDE.local.md"];
+const IGNORE_MARK = "# bstack (personal files, added by bstack)";
+
+/** Find the repo root and its exclude file. Handles worktrees. Returns null when there is no git repo. */
+export function findExclude(project) {
+  for (let dir = resolve(project); ; dir = dirname(dir)) {
+    const g = join(dir, ".git");
+    try {
+      const st = statSync(g);
+      let gitDir = g;
+      if (st.isFile()) {
+        const m = readFileSync(g, "utf8").match(/^gitdir:\s*(.+)$/m);
+        if (!m) return null;
+        gitDir = resolve(dir, m[1].trim());
+        const common = join(gitDir, "commondir");
+        if (existsSync(common)) gitDir = resolve(gitDir, readFileSync(common, "utf8").trim());
+      }
+      return { root: dir, file: join(gitDir, "info", "exclude") };
+    } catch {}
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** Add missing bstack lines to .git/info/exclude. Returns "added", "present", or "no-git". Never throws. */
+export function ensureIgnored(project) {
+  try {
+    const hit = findExclude(project);
+    if (!hit) return "no-git";
+    const rel = relative(hit.root, resolve(project));
+    const prefix = rel ? `/${rel.split("\\").join("/")}/` : "/";
+    const want = IGNORE_FILES.map((f) => `${prefix}${f}`);
+    const have = existsSync(hit.file) ? readFileSync(hit.file, "utf8") : "";
+    const lines = new Set(have.split("\n").map((s) => s.trim()));
+    const missing = want.filter((w) => !lines.has(w));
+    if (!missing.length) return "present";
+    mkdirSync(dirname(hit.file), { recursive: true });
+    const sep = have && !have.endsWith("\n") ? "\n" : "";
+    appendFileSync(hit.file, `${sep}${lines.has(IGNORE_MARK) ? "" : `${IGNORE_MARK}\n`}${missing.join("\n")}\n`);
+    return "added";
+  } catch {
+    return "no-git";
+  }
+}
