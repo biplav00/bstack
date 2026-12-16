@@ -14,7 +14,7 @@ file="$(printf '%s' "$input" | grep -o '"file_path"[[:space:]]*:[[:space:]]*"[^"
 [ -z "$file" ] && exit 0
 
 case "$file" in
-  *.spec.ts|*.spec.js|*.e2e.ts|*.e2e.js|*.test.ts|*.test.js) ;;
+  *.spec.[jt]s|*.spec.[jt]sx|*.spec.mjs|*.test.[jt]s|*.test.[jt]sx|*.test.mjs|*.e2e.[jt]s|*.e2e.[jt]sx|*.e2e.mjs) ;;
   *) exit 0 ;;
 esac
 

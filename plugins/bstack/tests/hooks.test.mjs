@@ -171,6 +171,25 @@ test("guard-bash: built-in deny and ask rules", () => {
   assert.equal(bash.check("rm -rf node_modules", p), null);
 });
 
+test("guard-bash: closes gaps without blocking quoted text", () => {
+  const sb = sandbox();
+  const p = { guards: join(sb.project, ".bstack", "guards.json") };
+  const d = (c) => bash.check(c, p)?.decision ?? null;
+  assert.equal(d('git commit -m "handle the -n flag"'), null);
+  assert.equal(d("git commit -m 'skip -n'"), null);
+  assert.equal(d("git commit -nm x"), "deny");
+  assert.equal(d('git commit -m "x" -n'), "deny");
+  assert.equal(d("git commit --no-edit"), null);
+  assert.equal(d("rm --recursive --force /"), "deny");
+  assert.equal(d("rm -R -f ~/"), "deny");
+  assert.equal(d("rm -rf ./"), "ask");
+  assert.equal(d("rm -rf *"), "ask");
+  assert.equal(d("rm -rf ./dist"), null);
+  assert.equal(d("git push -fu origin main"), "ask");
+  assert.equal(d("git push -u origin main"), null);
+  assert.equal(d("git log -n 5"), null);
+});
+
 test("guard-bash: learned guards from guards.json apply, bad entries are skipped", () => {
   const sb = sandbox();
   writeFileSync(
@@ -472,6 +491,14 @@ test("lint hook: exit 0 when lint passes, for non-test files, and without an ESL
   assert.equal(runLint(join(bare, "tests", "a.spec.ts")).status, 0);
   assert.equal(runLint("/does/not/exist.spec.ts").status, 0);
   assert.equal(spawnSync("bash", [lintHook], { input: "not json", encoding: "utf8" }).status, 0);
+});
+
+test("lint hook: also lints .tsx, .jsx, and .mjs test files", () => {
+  const dir = lintProject(1, "boom");
+  for (const f of ["tests/b.test.tsx", "tests/c.spec.jsx", "tests/d.test.mjs"]) {
+    put(dir, f, "test('x')");
+    assert.equal(runLint(join(dir, f)).status, 2, f);
+  }
 });
 
 test("lint hook: does nothing in a project without bstack, even when lint fails", () => {
