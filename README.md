@@ -74,7 +74,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 | `exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `bug-report` | Raw notes or a failing test to a clear bug report |
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
-| `review-tests` | Adversarial review of tests. Verdict `ready` or `not ready` |
+| `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail), and an attack pass. Verdict `ready` or `not ready` |
 | `test-structure` | Test levels, naming, test design, data, review checklist |
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
@@ -107,6 +107,7 @@ The design is limited to one project. It adds a check-first rule for QA: a lint 
 | `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
 | `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
 | `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |
+| `bstack-attacker` agent (second model) | Finds bugs that would still pass: attacks the case table and the test code. Never edits |
 | `bstack-curator` agent | The learn-or-ignore judge. A signal must be real, general, not already covered, and not derivable from code |
 | `bstack-learn` CLI | Deterministic bookkeeping, so the model never edits loop state by hand |
 

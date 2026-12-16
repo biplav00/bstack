@@ -1,0 +1,120 @@
+// Mutation check: make small, deliberate breaks in a TEMPORARY COPY of the project and run the tests.
+// A test suite that still passes after a break is weak. The real project is never changed.
+// Zero dependencies. Node >= 20.
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve, sep } from "node:path";
+
+/** Each operator breaks one thing. All results are still valid syntax. */
+export const OPERATORS = [
+  { id: "eq-flip", re: /===/g, to: "!==" },
+  { id: "neq-flip", re: /!==/g, to: "===" },
+  { id: "and-or", re: /&&/g, to: "||" },
+  { id: "or-and", re: /\|\|/g, to: "&&" },
+  { id: "gte-boundary", re: />=/g, to: ">" },
+  { id: "lte-boundary", re: /<=/g, to: "<" },
+  { id: "true-false", re: /\btrue\b/g, to: "false" },
+  { id: "false-true", re: /\bfalse\b/g, to: "true" },
+  { id: "plus-minus", re: / \+ /g, to: " - " },
+  { id: "status-ok", re: /\b(200|201|204)\b/g, to: "500" },
+];
+
+export const TEST_FILE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs|cjs)$/;
+const SKIP_DIRS = new Set([".git", "node_modules", "test-results", "playwright-report", "coverage"]);
+
+/** True when `index` sits inside a string or after a `//` comment start on its line. Rough, on purpose. */
+function inStringOrComment(line, col) {
+  let q = null;
+  for (let i = 0; i < col; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === "\\") i++;
+      else if (c === q) q = null;
+    } else if (c === '"' || c === "'" || c === "`") q = c;
+    else if (c === "/" && line[i + 1] === "/") return true;
+  }
+  return q !== null;
+}
+
+/** All places in `text` that can be mutated. */
+export function findMutants(text) {
+  const out = [];
+  const lines = text.split("\n");
+  let offset = 0;
+  lines.forEach((line, li) => {
+    const trimmed = line.trim();
+    const skip = /^(import|export\s+\*|export\s+\{[^}]*\}\s+from)\b/.test(trimmed) || trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*");
+    if (!skip) {
+      for (const op of OPERATORS) {
+        for (const m of line.matchAll(op.re)) {
+          if (inStringOrComment(line, m.index)) continue;
+          out.push({ op: op.id, line: li + 1, index: offset + m.index, from: m[0], to: op.to });
+        }
+      }
+    }
+    offset += line.length + 1;
+  });
+  return out.sort((a, b) => a.index - b.index);
+}
+
+export const applyMutant = (text, m) => text.slice(0, m.index) + m.to + text.slice(m.index + m.from.length);
+
+/** Pick `max` candidates, spread evenly and deterministically across all files. */
+export function pick(candidates, max) {
+  if (candidates.length <= max) return candidates;
+  const out = [];
+  for (let i = 0; i < max; i++) out.push(candidates[Math.floor((i * candidates.length) / max)]);
+  return out;
+}
+
+function runCmd(cmd, cwd, timeoutMs) {
+  const r = spawnSync(cmd, { cwd, shell: true, encoding: "utf8", timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024, env: { ...process.env, CI: "1" } });
+  return { ok: r.status === 0, timedOut: r.error?.code === "ETIMEDOUT", tail: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-6).join("\n") };
+}
+
+/**
+ * @param {{project:string, cmd:string, files:string[], max?:number, timeoutSec?:number}} o
+ * @returns result object. Never changes `project`. Always removes its temporary copy.
+ */
+export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120 }) {
+  const root = resolve(project);
+  if (!cmd?.trim()) return { error: "need --cmd: the command that runs the tests" };
+  if (!files?.length) return { error: "need --files: the product source files that the tests cover" };
+  const rels = [];
+  for (const f of files) {
+    const abs = resolve(root, f);
+    const rel = relative(root, abs);
+    if (rel.startsWith("..") || rel.split(sep).some((p) => SKIP_DIRS.has(p))) return { error: `file is outside the project or in an ignored folder: ${f}` };
+    if (TEST_FILE.test(rel)) return { error: `${f} is a test file. Pass product source files, not tests.` };
+    if (!existsSync(abs)) return { error: `file not found: ${f}` };
+    rels.push(rel);
+  }
+
+  const tmp = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
+  try {
+    cpSync(root, tmp, { recursive: true, filter: (src) => !SKIP_DIRS.has(src.split(sep).pop()) });
+    if (existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(tmp, "node_modules"), "dir");
+    const timeoutMs = timeoutSec * 1000;
+
+    const base = runCmd(cmd, tmp, timeoutMs);
+    if (!base.ok) return { baseline: base.timedOut ? "timeout" : "fail", note: "The tests do not pass before any change, so a mutation check is not possible here.", output: base.tail, mutants: [] };
+
+    const originals = new Map(rels.map((r) => [r, readFileSync(join(tmp, r), "utf8")]));
+    const candidates = rels.flatMap((r) => findMutants(originals.get(r)).map((m) => ({ ...m, file: r })));
+    if (!candidates.length) return { baseline: "pass", note: "No mutable code found in the given files.", mutants: [], score: null };
+
+    const mutants = [];
+    for (const m of pick(candidates, max)) {
+      const file = join(tmp, m.file);
+      writeFileSync(file, applyMutant(originals.get(m.file), m));
+      const r = runCmd(cmd, tmp, timeoutMs);
+      writeFileSync(file, originals.get(m.file));
+      mutants.push({ file: m.file, line: m.line, op: m.op, change: `${m.from} -> ${m.to}`, result: r.timedOut ? "killed (timeout)" : r.ok ? "survived" : "killed" });
+    }
+    const killed = mutants.filter((m) => m.result.startsWith("killed")).length;
+    return { baseline: "pass", candidates: candidates.length, mutants, killed, survived: mutants.length - killed, score: Math.round((killed / mutants.length) * 100) };
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}

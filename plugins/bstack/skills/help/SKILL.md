@@ -50,7 +50,7 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 | `/bstack:exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `/bstack:bug-report` | Notes or a failing test to a clear bug report |
 | `/bstack:repro-first` | Make a failure happen first, then fix it. Saves the proof |
-| `/bstack:review-tests` | Strict review of test code. Finds tests that pass when the product is broken |
+| `/bstack:review-tests` | Strict review of tests. Breaks the code in a temporary copy to prove the tests can fail. Gives `ready` or `not ready` |
 | `/bstack:playwright-tests` | Web tests (Playwright, TypeScript) |
 | `/bstack:detox-tests` | Mobile tests (Detox, React Native) |
 | `/bstack:api-tests` | API tests |

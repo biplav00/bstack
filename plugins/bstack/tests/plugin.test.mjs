@@ -296,3 +296,124 @@ test("init skill does not touch the team's CLAUDE.md or tell the user to commit 
   assert.match(t, /bstack-learn ignore/);
   assert.doesNotMatch(t, /tell the user to commit/i);
 });
+
+// ---- mutation check ----
+const mut = await import("../scripts/mutate.mjs");
+import { readdirSync as lsDir } from "node:fs";
+
+test("mutate: findMutants skips strings, comments, and imports; applyMutant changes one spot", () => {
+  const src = [
+    'import { a } from "x"; // a === b',
+    'const s = "a === b && c";',
+    "// x >= 1",
+    "export const f = (n) => n >= 18 && n !== 99;",
+    "const t = 'ok' + 1;",
+  ].join("\n");
+  const found = mut.findMutants(src);
+  assert.deepEqual(found.map((m) => m.op).sort(), ["and-or", "gte-boundary", "neq-flip", "plus-minus"].sort());
+  assert.ok(found.every((m) => m.line === 4 || m.line === 5), "import, string, and comment lines must be skipped");
+  const out = mut.applyMutant(src, found.find((m) => m.op === "gte-boundary"));
+  assert.match(out, /n > 18 && n !== 99/);
+  assert.equal(out.split("\n").length, src.split("\n").length);
+});
+
+test("mutate: pick is deterministic and spreads across the list", () => {
+  const c = Array.from({ length: 20 }, (_, i) => ({ i }));
+  assert.deepEqual(mut.pick(c, 4).map((x) => x.i), [0, 5, 10, 15]);
+  assert.deepEqual(mut.pick(c, 4), mut.pick(c, 4));
+  assert.equal(mut.pick(c, 50).length, 20);
+});
+
+function mutProject({ strong }) {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-mutproj-"));
+  writeFileSync(join(dir, "price.mjs"), [
+    "export const total = (a, b) => a + b;".replace("a + b", "a + b"),
+    "export const adult = (age) => age >= 18;",
+    "export const ok = () => true;",
+    "",
+  ].join("\n"));
+  writeFileSync(join(dir, "check.mjs"), strong
+    ? 'import { total, adult, ok } from "./price.mjs";\nimport assert from "node:assert/strict";\nassert.equal(total(2, 3), 5);\nassert.equal(adult(18), true);\nassert.equal(adult(17), false);\nassert.equal(ok(), true);\n'
+    : 'import { total, adult, ok } from "./price.mjs";\ntotal(2, 3); adult(18); ok();\n');
+  return dir;
+}
+const tmpLeft = () => lsDir(tmpdir()).filter((n) => n.startsWith("bstack-mutate-"));
+
+test("mutate: a strong suite kills every break, a weak suite lets them survive", () => {
+  const before = tmpLeft().length;
+  const strong = mut.mutationCheck({ project: mutProject({ strong: true }), cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
+  assert.equal(strong.baseline, "pass");
+  assert.ok(strong.mutants.length >= 3);
+  assert.equal(strong.survived, 0, JSON.stringify(strong.mutants));
+  assert.equal(strong.score, 100);
+
+  const weak = mut.mutationCheck({ project: mutProject({ strong: false }), cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
+  assert.equal(weak.baseline, "pass");
+  assert.equal(weak.killed, 0);
+  assert.ok(weak.survived >= 3);
+  assert.equal(weak.score, 0);
+  assert.ok(weak.mutants.every((m) => m.result === "survived" && m.file === "price.mjs" && m.line >= 1 && m.change.includes("->")));
+  assert.equal(tmpLeft().length, before, "the temporary copy must be removed");
+});
+
+test("mutate: the real project is never changed", () => {
+  const dir = mutProject({ strong: false });
+  const snap = () => readFileSync(join(dir, "price.mjs"), "utf8") + readFileSync(join(dir, "check.mjs"), "utf8");
+  const a = snap();
+  mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
+  assert.equal(snap(), a);
+});
+
+test("mutate: a failing baseline, bad input, and a hang are reported, not crashed", () => {
+  const dir = mutProject({ strong: true });
+  writeFileSync(join(dir, "fail.mjs"), "process.exit(1);\n");
+  const r = mut.mutationCheck({ project: dir, cmd: "node fail.mjs", files: ["price.mjs"] });
+  assert.equal(r.baseline, "fail");
+  assert.deepEqual(r.mutants, []);
+  assert.match(mut.mutationCheck({ project: dir, cmd: "", files: ["price.mjs"] }).error, /--cmd/);
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: [] }).error, /--files/);
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["login.spec.ts"] }).error, /test file/);
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["../x.mjs"] }).error, /outside/);
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["node_modules/a.js"] }).error, /outside|ignored/);
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["nope.mjs"] }).error, /not found/);
+  writeFileSync(join(dir, "plain.mjs"), "export const x = 1;\n");
+  assert.equal(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["plain.mjs"] }).mutants.length, 0);
+  // a mutation that hangs the tests counts as killed
+  writeFileSync(join(dir, "loop.mjs"), "export const go = (n) => { let i = 0; while (n >= 1 && i < 1e9) i++; return i; };\n");
+  writeFileSync(join(dir, "hang.mjs"), 'import { go } from "./loop.mjs"; go(0);\n');
+  const hang = mut.mutationCheck({ project: dir, cmd: "node hang.mjs", files: ["loop.mjs"], timeoutSec: 5 });
+  assert.equal(hang.baseline, "pass");
+});
+
+test("mutate: the CLI prints JSON, and exits 1 on bad input", () => {
+  const dir = mutProject({ strong: false });
+  const env = { ...sandbox(), CLAUDE_PROJECT_DIR: dir };
+  const ok = spawnSync("node", [join(root, "bin", "bstack-learn"), "mutate", "--cmd", "node check.mjs", "--files", "price.mjs", "--max", "50"], { env, encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.ok(JSON.parse(ok.stdout).survived >= 3);
+  const bad = spawnSync("node", [join(root, "bin", "bstack-learn"), "mutate", "--cmd", "node check.mjs"], { env, encoding: "utf8" });
+  assert.equal(bad.status, 1);
+  assert.match(JSON.parse(bad.stdout).error, /--files/);
+});
+
+test("adversarial review is wired: review-tests uses mutation and the attacker, biplav-mode gates on ready", () => {
+  const rt = readFileSync(join(skillsDir, "review-tests", "SKILL.md"), "utf8");
+  assert.match(rt, /bstack-learn mutate/);
+  assert.match(rt, /bstack-attacker/);
+  assert.match(rt, /bstack-reviewer/);
+  assert.match(rt, /`ready`/);
+  const bm = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
+  assert.match(bm, /not done until the verdict is `ready`/);
+  assert.match(bm, /bstack-attacker/);
+  const att = frontmatter(join(agentsDir, "bstack-attacker.md"));
+  assert.notEqual(att.model, frontmatter(join(agentsDir, "bstack-reviewer.md")).model, "attacker and reviewer must be different models");
+  assert.ok(!/Bash/.test(att.tools), "the attacker does not run code");
+});
+
+test("mutate: block-comment lines are skipped, and each status code operator fires", () => {
+  const src = ["/* a === b */", " * a === b", "/** x && y */", "const r = { status: 200 };", "const c = 201, d = 204, e = 404;"].join("\n");
+  const found = mut.findMutants(src);
+  assert.deepEqual(found.map((m) => `${m.line}:${m.from}`), ["4:200", "5:201", "5:204"]);
+  assert.ok(found.every((m) => m.op === "status-ok" && m.to === "500"));
+  assert.equal(mut.applyMutant(src, found[2]).split("\n")[4], "const c = 201, d = 500, e = 404;");
+});

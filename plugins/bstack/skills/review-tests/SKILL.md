@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Adversarial review of test code or a test case table. Finds weak assertions, flaky waits, missing negative cases, and bad structure. Use when the user asks to review tests, or before you say automated tests are done.
+description: Adversarial review of test code or a test case table. Breaks the product in a temporary copy to prove the tests can fail, attacks the cases, and checks structure. Use when the user asks to review tests, or before you say automated tests are done.
 ---
 
 # review-tests
@@ -11,9 +11,25 @@ Find what is wrong with the tests. Do not praise. Do not edit files unless the u
 
 1. Read `.bstack/conventions.md` if it exists. Read `test-structure`.
 2. Read the tests and the test case table (if one exists). Run the tests if you can.
-3. Delegate the review to the `bstack-reviewer` agent when more than 5 files are in scope. Do the review yourself for a small scope.
-4. Check each item below. Cite `file:line` for each finding.
-5. Return the findings table. Then stop.
+3. **Checklist review.** Delegate to the `bstack-reviewer` agent when more than 5 files are in scope. Do it yourself for a small scope. Check each item below. Cite `file:line` for each finding.
+4. **Mutation check** (proof that the tests can fail). See the section below.
+5. **Attack pass.** Use the `bstack-attacker` agent, which is a different model from the reviewer. Run it in mode `code` on the tests. When a case table exists, run it again in mode `table`. Add each real escape as a finding. Check each escape yourself before you add it: drop any that the tests already catch.
+6. Return one findings table. Then stop.
+
+## Mutation check
+
+Run it when the project can run the tests on this computer (no live server, no real device, no paid service).
+
+1. Find the product source files that the tests cover. Pick at most 3 files. Do not pick test files, config files, or generated files.
+2. Find the exact test command (from `package.json`, `.bstack/conventions.md`, or the CI config). It must run only the unit, component, or API tests that need no live server.
+3. Run: `bstack-learn mutate --cmd "<test command>" --files "<file1>,<file2>" --max 8 --data "${CLAUDE_PLUGIN_DATA}"`
+   - The command breaks the code in a temporary copy. Your real files are never changed.
+   - It prints JSON: `baseline`, `mutants` (each `killed` or `survived`), and `score`.
+4. Read the result:
+   - `baseline` is `fail` or `timeout`: the tests do not pass before any change. Say "Mutation check not possible" and give the reason. Continue with the other steps.
+   - A mutant `survived`: the tests did not notice a break at that `file:line`. Open the line. If the break changes real behavior, it is a `high` finding: "Tests pass when `<change>` at `file:line`". Name the test or case that should catch it. If the break changes nothing (for example, a dead branch), mark it `low` and say it is likely equal to the original.
+   - All mutants `killed`: say the score.
+5. If you cannot run it, say why in one line. Never write "mutation check passed" without a run.
 
 ## Checklist
 
@@ -35,8 +51,11 @@ Find what is wrong with the tests. Do not praise. Do not edit files unless the u
 | # | Severity | file:line | Problem | Fix |
 |---|---|---|---|---|
 
-Severity: `high` = the test can pass when the product is broken. `medium` = flaky or hard to keep. `low` = style.
+Severity: `high` = the test can pass when the product is broken (a survived mutant that changes behavior, or an escape you checked). `medium` = flaky or hard to keep. `low` = style, or a survived mutant that likely changes nothing.
 
-End with one line: the count of each severity, and the verdict `ready` or `not ready`. Say `not ready` if any `high` exists.
+End with these lines:
+- Checks run: checklist, mutation (score or "not possible: reason"), attack (code, table).
+- The count of each severity.
+- The verdict `ready` or `not ready`. Say `not ready` if any `high` exists.
 
 If the same problem appears in three or more places, tell the user to run `learn` so a lint rule or guard can stop it.

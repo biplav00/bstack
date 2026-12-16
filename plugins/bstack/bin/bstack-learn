@@ -14,6 +14,8 @@
 //   bstack-learn report done <path>
 //   bstack-learn evidence save [--title t] < run.md    save a run log (commands, results); prints path
 //   bstack-learn evidence list [--last n]
+//   bstack-learn mutate --cmd "<test command>" --files a.ts,b.ts [--max 8] [--timeout 120]
+//                                                      break product code in a temp copy; the tests must fail. Prints JSON
 //   bstack-learn ignore                                keep bstack files out of git (.git/info/exclude); prints added|present|no-git
 //   bstack-learn update status                         installed version, newest known version, newer yes or no
 //   bstack-learn update check                          ask GitHub for the newest version now, then show status
@@ -224,6 +226,14 @@ switch (cmd) {
       const last = Number(opts.last) > 0 ? Number(opts.last) : files.length;
       console.log(files.length ? files.slice(-last).join("\n") : "(no evidence)");
     } else die("usage: evidence save [--title t] | evidence list [--last n]");
+    break;
+  }
+  case "mutate": {
+    const { mutationCheck } = await import("../scripts/mutate.mjs");
+    const files = String(opts.files ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    const res = mutationCheck({ project: p.project, cmd: opts.cmd, files, max: Number(opts.max) > 0 ? Number(opts.max) : 8, timeoutSec: Number(opts.timeout) > 0 ? Number(opts.timeout) : 120 });
+    console.log(JSON.stringify(res, null, 2));
+    if (res.error) process.exit(1);
     break;
   }
   case "ignore": {

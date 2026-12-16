@@ -53,7 +53,7 @@ Always read `test-structure` before you write or review automated tests.
 
 Read the full SKILL.md of the chosen skill before you start work.
 
-**Models by role.** For large drafting (many cases, a full test plan), use the `bstack-drafter` agent (fast model). For a review of many files, use the `bstack-reviewer` agent (strong model). Check the result yourself before you show it.
+**Models by role.** For large drafting (many cases, a full test plan), use the `bstack-drafter` agent (fast model). For a review of many files, use the `bstack-reviewer` agent (strong model). `review-tests` also uses the `bstack-attacker` agent (a different model) to find bugs that would get through. Check the result yourself before you show it.
 
 ## Step 3: Plan before code
 
@@ -77,7 +77,7 @@ If the user gives a clear, small task ("fix this flaky test"), skip the plan and
 Show your work: give the command you ran and what you saw.
 
 - Run the tests you wrote. Run them three times. If one run fails, the test is flaky: use `repro-first`.
-- For new tests in more than one file, run `review-tests` and fix every `high` finding before you report.
+- **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. Never hide them. For a small fix to one existing test, the checklist is enough.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.
