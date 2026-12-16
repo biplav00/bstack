@@ -86,7 +86,26 @@ Show your work: give the command you ran and what you saw.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.
-- Report: what you tested, what you found, and the command to run the tests again. List the cases that are not automated.
+- Report in the format below.
+
+### Report format
+
+End every task with this report. A reviewer must be able to check each line.
+
+```
+**Playbook:** <playbook name>, or "none: <skill>"
+**Decisions:**
+- <style rule> → <the choice it changed>
+**Ran:** <command> → <result>
+**Found:** <bugs or findings, or "nothing">
+**Not tested:** <cases not automated, and checks you skipped>
+**Run again:** <command>
+**Evidence:** <file path>
+```
+
+- A decision names one rule from "Biplav's style" by its bold name, and the concrete choice it changed. Example: `Wait for a condition → used expect(locator).toBeVisible(), not waitForTimeout(2000)`.
+- List only rules that changed a choice. If no rule changed anything, write "none".
+- **Not tested** is never empty. If you truly skipped nothing, say why the coverage is complete.
 
 ## Step 5: Learn
 

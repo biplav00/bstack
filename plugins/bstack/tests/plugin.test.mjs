@@ -98,6 +98,19 @@ test("router playbooks have a when line, name only real skills, and are all list
   assert.deepEqual([...new Set(listed)].sort(), [...books].sort(), "router must list exactly the playbook files");
 });
 
+test("router report has a decision trace that cites real style rules", () => {
+  const text = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
+  const rules = [...text.matchAll(/^\d+\. \*\*(.+?)\.\*\*/gm)].map((m) => m[1]);
+  assert.ok(rules.length >= 8, "style rules not found");
+  const report = text.slice(text.indexOf("### Report format"), text.indexOf("## Step 5"));
+  for (const field of ["Playbook", "Decisions", "Ran", "Found", "Not tested", "Run again", "Evidence"]) {
+    assert.ok(report.includes(`**${field}:**`), `report format misses ${field}`);
+  }
+  const cited = [...report.matchAll(/`([^`\n]+?) → /g)].map((m) => m[1]);
+  assert.ok(cited.length > 0, "report format needs an example decision");
+  for (const c of cited) assert.ok(rules.includes(c), `example cites unknown style rule: ${c}`);
+});
+
 test("docs mention only real /bstack: commands", () => {
   for (const f of [join(repo, "README.md"), join(skillsDir, "help", "SKILL.md"), join(skillsDir, "init", "SKILL.md")]) {
     for (const m of readFileSync(f, "utf8").matchAll(/\/bstack:([a-z-]+)/g)) {

@@ -59,7 +59,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 /bstack:biplav-mode write a bug report from these notes
 ```
 
-`biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code.
+`biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
 
 ## Skills
 
