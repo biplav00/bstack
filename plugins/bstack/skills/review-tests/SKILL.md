@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Adversarial review of test code or a test case table. Breaks the product in a temporary copy to prove the tests can fail, attacks the cases, and checks structure. Use when the user asks to review tests, or before you say automated tests are done.
+description: Adversarial review of test code or a test case table. Breaks the product in a temporary copy to prove the tests can fail, attacks the cases, and checks structure. Use when the user asks to review tests, or before you say new or largely changed automated tests are done. Not needed for a small fix to one existing test.
 ---
 
 # review-tests

@@ -1,9 +1,11 @@
 ---
 name: api-tests
-description: Write, fix, or review automated API tests (REST or GraphQL). Use for endpoint tests, contract checks, auth and error cases, and API test data.
+description: Write or fix automated REST or GraphQL API tests (endpoint tests, contract checks, auth and error cases, API test data) with Playwright request, supertest, or a Postman collection turned into code. For a failing test, start with repro-first. For a review, use review-tests.
 ---
 
 # api-tests
+
+Before you start: for a new feature with no approved case table, use `test-cases` first. Before you say the tests are done, run `review-tests` (not needed for a small fix to one existing test). These are the gates from `biplav-mode`.
 
 ## Before you write
 

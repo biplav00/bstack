@@ -38,6 +38,26 @@ test("every skill has SKILL.md, a matching name, and a short description", () =>
   }
 });
 
+test("frontmatter values have no unquoted ': ' (invalid YAML)", () => {
+  for (const f of [...skills.map((s) => join(skillsDir, s, "SKILL.md")), ...agents.map((a) => join(agentsDir, `${a}.md`))]) {
+    for (const [k, v] of Object.entries(frontmatter(f))) assert.ok(!/: /.test(v) || /^["']/.test(v), `${f}: ${k} has an unquoted ': '`);
+  }
+});
+
+test("routing: setup skills never start by themselves, test skills keep the gates", () => {
+  for (const s of ["init", "update", "help", "dream"]) {
+    assert.equal(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", `${s} must not start by itself`);
+  }
+  for (const s of ["playwright-tests", "detox-tests", "api-tests"]) {
+    const text = readFileSync(join(skillsDir, s, "SKILL.md"), "utf8");
+    const { description } = frontmatter(join(skillsDir, s, "SKILL.md"));
+    assert.match(description, /repro-first/, `${s}: failing tests start with repro-first`);
+    assert.doesNotMatch(description, /\bor review\b/i, `${s}: reviews belong to review-tests`);
+    assert.match(text, /`test-cases` first/, `${s}: cases before code`);
+    assert.match(text, /run `review-tests`/, `${s}: review gate`);
+  }
+});
+
 test("every agent has a matching name, tools, and a model", () => {
   for (const a of agents) {
     const fm = frontmatter(join(agentsDir, `${a}.md`));

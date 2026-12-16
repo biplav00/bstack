@@ -1,6 +1,6 @@
 ---
 name: help
-description: Show how to use bstack, with the commands, the normal workflows, and the status of the current project. Use when the user types /bstack:help or asks how to use bstack.
+description: Show how to use bstack, with the commands, the normal workflows, and the status of the current project.
 disable-model-invocation: true
 allowed-tools: Read Bash(bstack-learn *)
 ---

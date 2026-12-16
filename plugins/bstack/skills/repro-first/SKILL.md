@@ -1,6 +1,6 @@
 ---
 name: repro-first
-description: Make the failure happen first, then fix or report it. Use before you fix a flaky test, fix a failing test, or write a bug report. Gives a failing run as proof.
+description: Reproduce a failure before changing anything. Use first when a test fails or is flaky, before you change test or product code, and before a bug report about a failing test. Records the failing and passing runs as evidence.
 ---
 
 # repro-first

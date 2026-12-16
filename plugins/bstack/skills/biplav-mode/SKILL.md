@@ -1,6 +1,6 @@
 ---
 name: biplav-mode
-description: Biplav's QA style and router for bstack. Use when the user types /bstack:biplav-mode or asks for QA work (test cases, test plan, write or fix automated tests, bug report, exploratory session). Picks the correct bstack skill, does the work in Biplav's style, and verifies it.
+description: QA router for bstack. Use when the user asks for QA work (test cases, a test plan, writing or fixing automated tests, a bug report, or an exploratory session). Picks the bstack skill, applies the QA style (cases before code, no fixed waits, proof for every claim), and verifies the work.
 ---
 
 # biplav-mode

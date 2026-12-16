@@ -1,9 +1,11 @@
 ---
 name: playwright-tests
-description: Write, fix, or review Playwright tests in TypeScript for web apps. Use for browser tests, E2E flows, flaky Playwright tests, and page objects.
+description: Write or fix Playwright tests in TypeScript for web apps (browser, UI, and e2e tests, .spec.ts files, page objects, and locators). For a failing or flaky test, start with repro-first. For a review, use review-tests.
 ---
 
 # playwright-tests
+
+Before you start: for a new feature with no approved case table, use `test-cases` first. Before you say the tests are done, run `review-tests` (not needed for a small fix to one existing test). These are the gates from `biplav-mode`.
 
 ## Before you write
 
@@ -36,6 +38,8 @@ Use this order. Stop at the first one that works:
 - Do not use `if` statements in a test body.
 
 ## Flaky tests
+
+Use `repro-first` for the runs and the evidence. The Playwright steps:
 
 1. Run the test 10 times: `npx playwright test <file> --repeat-each=10`.
 2. Open the trace: `npx playwright show-trace`.
