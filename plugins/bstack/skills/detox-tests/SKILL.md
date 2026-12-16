@@ -1,9 +1,11 @@
 ---
 name: detox-tests
-description: Write, fix, or review Detox end-to-end tests for React Native mobile apps. Use for mobile flows, flaky Detox tests, and testID problems.
+description: Write or fix Detox end-to-end tests for React Native apps on an iOS simulator or Android emulator (mobile flows, screen objects, and testID problems). For a failing or flaky test, start with repro-first. For a review, use review-tests.
 ---
 
 # detox-tests
+
+Before you start: for a new feature with no approved case table, use `test-cases` first. Before you say the tests are done, run `review-tests` (not needed for a small fix to one existing test). These are the gates from `biplav-mode`.
 
 ## Before you write
 
@@ -32,6 +34,8 @@ description: Write, fix, or review Detox end-to-end tests for React Native mobil
 - Mock or seed backend data. Do not use real accounts.
 
 ## Flaky tests
+
+Use `repro-first` for the runs and the evidence. The Detox steps:
 
 1. Run the test 5 times on a clean emulator or simulator.
 2. Check the artifacts: screenshots, logs, and videos.

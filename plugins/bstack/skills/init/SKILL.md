@@ -1,6 +1,7 @@
 ---
 name: init
-description: Set up bstack in the current project. Detects the test setup, writes .bstack/conventions.md, adds the lint config, and turns on the learning loop. Use when the user types /bstack:init or starts QA work in a project that has no .bstack folder.
+description: Set up bstack in the current project. Detects the test setup, writes .bstack/conventions.md, offers a lint config, and turns on the learning loop. Run it with /bstack:init.
+disable-model-invocation: true
 ---
 
 # init

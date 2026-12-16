@@ -1,6 +1,6 @@
 ---
 name: learn
-description: Turn captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use after a correction on test work, when a notice says signals are pending, or on /bstack:learn.
+description: Turn captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use on /bstack:learn, when the user asks to review captured feedback, or at the end of a task that had corrections. Never in the middle of a task.
 argument-hint: "[--session | list | review]"
 allowed-tools: Read Grep Glob Edit Write Bash(bstack-learn *) Bash(npx eslint *)
 ---

@@ -1,6 +1,6 @@
 ---
 name: bug-report
-description: Turn raw notes, a failing test, logs, or a screenshot into a clear bug report. Use when the user finds a bug, says "write a bug", or a test fails because of a real product problem.
+description: Write a bug report or ticket text from raw notes, logs, screenshots, or a failing test. Use when the user asks for a bug report, or when repro-first shows the product is wrong. Not for fixing code.
 ---
 
 # bug-report

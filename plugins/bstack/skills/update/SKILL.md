@@ -1,6 +1,6 @@
 ---
 name: update
-description: Update bstack to the newest version. Use when the user types /bstack:update or says bstack has a new version. Runs the Claude Code plugin update commands and tells the user to restart.
+description: Update bstack to the newest version. Runs the Claude Code plugin update commands and tells the user to restart.
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: test-structure
-description: How to structure and design tests in any bstack project. Use before you write or review tests. Covers test levels, naming, test case design, test data, tags, independence, and a review checklist.
+description: Shared reference for the bstack test skills (test levels, naming, case design, test data, tags, independence, and a review checklist). The test skills read it themselves. Use it directly only when the user asks about test design in general.
 ---
 
 # test-structure
