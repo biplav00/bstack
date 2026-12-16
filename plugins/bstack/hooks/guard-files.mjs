@@ -1,10 +1,11 @@
 // PreToolUse(Write|Edit|MultiEdit|NotebookEdit): keep secrets out of agent edits, keep `.only` out of
-// test files, and protect the loop's own state.
+// test files, ask before a test is skipped, and protect the loop's own state.
 import { basename } from "node:path";
 import { customGuards, firstMatch, installed, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
 
 const TEST_FILE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs)$/;
 const FOCUSED = /\b(test|it|describe)\.only\s*\(/;
+const SKIPPED = /\b(test|it|describe)\.(skip|fixme)\s*\(|\bx(it|describe)\s*\(/;
 
 export function builtin(p) {
   return [
@@ -30,6 +31,9 @@ export function newText(toolInput) {
 export function checkContent(filePath, text) {
   if (TEST_FILE.test(filePath) && FOCUSED.test(text)) {
     return { decision: "deny", reason: "Do not write .only into a test file. It skips every other test. Remove .only." };
+  }
+  if (TEST_FILE.test(filePath) && SKIPPED.test(text)) {
+    return { decision: "ask", reason: "Skipping a test hides what it checks. Confirm with the user first, and say why in the report." };
   }
   return null;
 }

@@ -17,6 +17,7 @@ export const BUILTIN = [
   [/\bgit\s+clean\s+-[a-zA-Z]*f/, "ask", "git clean -f deletes untracked files. Confirm first."],
   [/\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/, "ask", "This discards all working-tree changes. Confirm first."],
   [/\bgit\s+branch\s+-D\b/, "ask", "Force-deleting a branch can lose unmerged commits. Confirm first."],
+  [/\b(playwright|jest|vitest)\b[^|;&]*\s(--update-snapshots|--updateSnapshot|-u)\b/, "ask", "Updating snapshot baselines can hide a real visual or output bug. Confirm with the user first."],
 ];
 
 export function check(command, p = paths()) {

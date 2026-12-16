@@ -169,6 +169,9 @@ test("guard-bash: built-in deny and ask rules", () => {
   assert.equal(bash.check("git push origin main", p), null);
   assert.equal(bash.check("npx playwright test", p), null);
   assert.equal(bash.check("rm -rf node_modules", p), null);
+  assert.equal(bash.check("npx playwright test --update-snapshots", p)?.decision, "ask");
+  assert.equal(bash.check("npx jest -u", p)?.decision, "ask");
+  assert.equal(bash.check("npx playwright test --ui", p), null);
 });
 
 test("guard-bash: closes gaps without blocking quoted text", () => {
@@ -240,6 +243,11 @@ test("guard-files: denies .only in test files, allows it elsewhere", () => {
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "test('x', async () => {})"), null);
   assert.equal(files.checkContent("/app/src/util.ts", "const only = 1; foo.only(2)"), null);
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "await expect(x).toBeVisible(); // not only"), null);
+  assert.equal(files.checkContent("/app/tests/a.spec.ts", "test.skip('x', async () => {})")?.decision, "ask");
+  assert.equal(files.checkContent("/app/e2e/a.e2e.ts", "xit('x', async () => {})")?.decision, "ask");
+  assert.equal(files.checkContent("/app/tests/a.spec.ts", "test.fixme('x', async () => {})")?.decision, "ask");
+  assert.equal(files.checkContent("/app/src/util.ts", "list.skip(2)"), null);
+  assert.equal(files.checkContent("/app/tests/a.spec.ts", "const exit = 1; doExit(2)"), null);
 });
 
 test("guard-files: newText reads Write, Edit, and MultiEdit inputs", () => {

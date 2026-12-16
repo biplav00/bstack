@@ -101,7 +101,7 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 | `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
 | `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
 | `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:learn` exists. It never blocks |
-| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push and `reset --hard`. Learned guards are in `.bstack/guards.json` |
+| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
 | `/bstack:learn` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
 | `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
