@@ -52,6 +52,13 @@ test("classify: corrections are medium", () => {
   }
 });
 
+test("classify: polite 'no problem' is not a correction", () => {
+  for (const s of ["No problem, go on", "no worries, continue", "No need to change that", "no thanks"]) {
+    assert.equal(classify(s), null, s);
+  }
+  assert.equal(classify("No, use getByRole")?.kind, "correction");
+});
+
 test("classify: normal requests and slash commands are ignored", () => {
   for (const s of ["write a login test", "run the smoke tests", "/bstack:learn", "", "add a test for the cart page"]) {
     assert.equal(classify(s), null, s);
@@ -302,4 +309,115 @@ test("bstack-learn: digest reads past transcripts and finds failures", () => {
 test("bstack-learn: unknown command exits 1", () => {
   const sb = sandbox();
   assert.equal(runCli(["nope"], sb.env).status, 1);
+});
+
+// ---------- project detector ----------
+const detect = join(root, "skills", "init", "scripts", "detect.mjs");
+const runDetect = (dir) => JSON.parse(spawnSync("node", [detect, dir], { encoding: "utf8" }).stdout);
+const put = (base, rel, text) => {
+  mkdirSync(dirname(join(base, rel)), { recursive: true });
+  writeFileSync(join(base, rel), text);
+};
+
+test("detect: finds a Playwright web project and its style", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+  put(dir, "package.json", JSON.stringify({ devDependencies: { "@playwright/test": "1.0.0", eslint: "9.0.0" }, scripts: { "test:e2e": "playwright test", build: "tsc" } }));
+  put(dir, "package-lock.json", "{}");
+  put(dir, "playwright.config.ts", "export default {}");
+  put(dir, "eslint.config.mjs", "export default []");
+  put(dir, "tests/login/login.spec.ts", "test('a @smoke TC-001', async ({ page }) => { await page.waitForTimeout(10); await page.getByRole('button'); });");
+  put(dir, "tests/cart.spec.ts", "test.describe('x', () => { test('b', async ({ page }) => { await page.getByTestId('c'); }); });");
+  put(dir, "pages/login.page.ts", "export class LoginPage {}");
+  put(dir, "fixtures/index.ts", "export {}");
+  put(dir, "node_modules/x/ignored.spec.ts", "test('ignored')");
+  const out = runDetect(dir);
+  assert.equal(out.target, "web");
+  assert.equal(out.packageManager, "npm");
+  assert.equal(out.tests.count, 2);
+  assert.equal(out.tests.nameStyle.specSuffix, ".spec");
+  assert.deepEqual(out.layout.pageObjects, ["pages"]);
+  assert.deepEqual(out.layout.fixtures, ["fixtures"]);
+  assert.equal(out.configs.playwright.length, 1);
+  assert.equal(out.configs.eslint.length, 1);
+  assert.equal(out.signals.waitForTimeout, 1);
+  assert.equal(out.signals.smokeTag, 1);
+  assert.equal(out.signals.caseIds, 1);
+  assert.equal(out.signals.getByRole, 1);
+  assert.equal(out.signals.getByTestId, 1);
+  assert.ok(out.scripts["test:e2e"]);
+  assert.equal(out.scripts.build, undefined);
+  assert.equal(out.bstack.initialized, false);
+});
+
+test("detect: finds a Detox mobile project, and web plus mobile", () => {
+  const mobile = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+  put(mobile, "package.json", JSON.stringify({ devDependencies: { detox: "20.0.0" } }));
+  put(mobile, ".detoxrc.js", "module.exports = {}");
+  put(mobile, "e2e/specs/login.e2e.ts", "await element(by.id('login.submit')).tap(); element(by.text('Hi'));");
+  put(mobile, "e2e/screens/login.screen.ts", "export const LoginScreen = {}");
+  const m = runDetect(mobile);
+  assert.equal(m.target, "mobile");
+  assert.equal(m.tests.nameStyle.specSuffix, ".e2e");
+  assert.equal(m.signals.byId, 1);
+  assert.equal(m.signals.byText, 1);
+  assert.deepEqual(m.layout.screens, ["e2e/screens"]);
+
+  const both = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+  put(both, "package.json", JSON.stringify({ devDependencies: { detox: "20.0.0", "@playwright/test": "1.0.0" } }));
+  assert.equal(runDetect(both).target, "web+mobile");
+});
+
+test("detect: an empty folder is unknown and not initialized; init is detected", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+  const empty = runDetect(dir);
+  assert.equal(empty.target, "unknown");
+  assert.equal(empty.tests.count, 0);
+  put(dir, ".bstack/config.json", "{}");
+  put(dir, ".bstack/conventions.md", "# x");
+  put(dir, "CLAUDE.md", "# x");
+  const after = runDetect(dir);
+  assert.equal(after.bstack.initialized, true);
+  assert.equal(after.bstack.conventions, true);
+  assert.equal(after.bstack.claudeMd, true);
+});
+
+// ---------- lint-tests.sh ----------
+const lintHook = join(root, "hooks", "lint-tests.sh");
+const runLint = (file, env = process.env) =>
+  spawnSync("bash", [lintHook], { input: JSON.stringify({ tool_input: { file_path: file } }), env, encoding: "utf8" });
+
+function lintProject(eslintExit, eslintOutput = "") {
+  const dir = mkdtempSync(join(tmpdir(), "bstack-lint-"));
+  put(dir, "eslint.config.mjs", "export default []");
+  put(dir, "tests/a.spec.ts", "test('a')");
+  put(dir, "src/util.ts", "export {}");
+  const bin = join(dir, "node_modules", ".bin", "eslint");
+  put(dir, "node_modules/.bin/eslint", `#!/usr/bin/env bash\necho "${eslintOutput}"\nexit ${eslintExit}\n`);
+  spawnSync("chmod", ["+x", bin]);
+  return dir;
+}
+
+test("lint hook: exit 2 with the lint output when ESLint finds problems", () => {
+  const dir = lintProject(1, "5:9 error Unexpected waitForTimeout");
+  const r = runLint(join(dir, "tests", "a.spec.ts"));
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /bstack lint failed/);
+  assert.match(r.stderr, /Unexpected waitForTimeout/);
+});
+
+test("lint hook: exit 0 when lint passes, for non-test files, and without an ESLint config", () => {
+  const ok = lintProject(0);
+  assert.equal(runLint(join(ok, "tests", "a.spec.ts")).status, 0);
+  const failing = lintProject(1, "boom");
+  assert.equal(runLint(join(failing, "src", "util.ts")).status, 0);
+  const bare = mkdtempSync(join(tmpdir(), "bstack-lint-"));
+  put(bare, "tests/a.spec.ts", "test('a')");
+  assert.equal(runLint(join(bare, "tests", "a.spec.ts")).status, 0);
+  assert.equal(runLint("/does/not/exist.spec.ts").status, 0);
+  assert.equal(spawnSync("bash", [lintHook], { input: "not json", encoding: "utf8" }).status, 0);
+});
+
+test("lint hook: ESLint crash (exit 2) does not block", () => {
+  const dir = lintProject(2, "config error");
+  assert.equal(runLint(join(dir, "tests", "a.spec.ts")).status, 0);
 });

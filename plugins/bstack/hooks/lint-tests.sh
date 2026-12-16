@@ -2,28 +2,23 @@
 # bstack hook: after the agent edits a test file, run ESLint on it.
 # Exit 2 with the lint output tells Claude to fix the file.
 # Exit 0 means: not a test file, no ESLint config, or lint passed.
+#
+# Speed: no Node process for files that are not tests, and the project's own
+# ESLint binary is called directly (npx adds about 200 ms).
 
 input="$(cat)"
 
-file="$(printf '%s' "$input" | node -e '
-let s = "";
-process.stdin.on("data", (d) => (s += d)).on("end", () => {
-  try {
-    const j = JSON.parse(s);
-    console.log((j.tool_input && j.tool_input.file_path) || "");
-  } catch {
-    console.log("");
-  }
-});
-' 2>/dev/null)"
+# First "file_path" in the JSON input. Plain shell tools only.
+file="$(printf '%s' "$input" | grep -o '"file_path"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed 's/.*:[[:space:]]*"\(.*\)"$/\1/')"
 
 [ -z "$file" ] && exit 0
-[ -f "$file" ] || exit 0
 
 case "$file" in
   *.spec.ts|*.spec.js|*.e2e.ts|*.e2e.js|*.test.ts|*.test.js) ;;
   *) exit 0 ;;
 esac
+
+[ -f "$file" ] || exit 0
 
 # Find the project folder: the nearest parent that has an ESLint config.
 dir="$(cd "$(dirname "$file")" && pwd)"
@@ -41,7 +36,12 @@ done
 [ -z "$root" ] && exit 0
 
 cd "$root" || exit 0
-output="$(npx --no-install eslint --no-warn-ignored "$file" 2>&1)"
+
+if [ -x "$root/node_modules/.bin/eslint" ]; then
+  output="$("$root/node_modules/.bin/eslint" --no-warn-ignored "$file" 2>&1)"
+else
+  output="$(npx --no-install eslint --no-warn-ignored "$file" 2>&1)"
+fi
 status=$?
 
 if [ $status -eq 1 ]; then

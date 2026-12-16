@@ -16,6 +16,14 @@ Requires Node 20 or newer in your PATH. To test before you push changes, use the
 /plugin install bstack@bstack-marketplace
 ```
 
+## Help
+
+```
+/bstack:help
+```
+
+It shows the commands, the normal workflows, the learning loop, fixes for common problems, and the status of the current project.
+
 ## First step in each project
 
 ```
@@ -40,6 +48,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 
 | Skill | Use |
 |---|---|
+| `help` | How to use bstack, and the status of this project |
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
 | `bstack-mode` | Router. Picks the skill and verifies the work |
 | `test-cases` | Requirement to a reviewed test case table |

@@ -1,0 +1,73 @@
+---
+name: help
+description: Show how to use bstack, with the commands, the normal workflows, and the status of the current project. Use when the user types /bstack:help or asks how to use bstack.
+disable-model-invocation: true
+allowed-tools: Read Bash(bstack-learn *)
+---
+
+# /bstack:help
+
+Show the user how to use bstack. Use the text below. Keep it short. Do not add extra advice.
+
+## Step 1: Check the project status (silent)
+
+- Read `.bstack/config.json` in the current project.
+- If it exists, run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" stats` to see how many feedback signals wait.
+
+## Step 2: Show this guide
+
+### Status
+One line:
+- Not set up: "This project is not set up. Run `/bstack:init` first."
+- Set up: "This project is set up. The learning loop is `on` or `off` (from `learn.hook`). N feedback signals wait." If N is 2 or more, add: "Run `/bstack:learn`."
+
+### Start here
+| Command | What it does |
+|---|---|
+| `/bstack:init` | Set up bstack in this project. Do this once for each project, then restart Claude Code |
+| `/bstack:bstack-mode <task>` | Do any QA task. It picks the correct skill for you |
+| `/bstack:help` | Show this guide |
+
+### Examples
+```
+/bstack:bstack-mode write test cases for the coupon ticket
+/bstack:bstack-mode write Playwright tests for the login page
+/bstack:bstack-mode fix the flaky Detox test in e2e/checkout.e2e.ts
+/bstack:bstack-mode test the POST /orders endpoint
+/bstack:bstack-mode write a bug report from these notes
+```
+
+### Skills you can also call directly
+| Skill | Use |
+|---|---|
+| `/bstack:test-cases` | Requirement to a test case table. Wait for your approval before code |
+| `/bstack:test-plan` | Short plan for a feature or release |
+| `/bstack:exploratory-notes` | Charter, notes, and debrief for a manual session |
+| `/bstack:bug-report` | Notes or a failing test to a clear bug report |
+| `/bstack:playwright-tests` | Web tests (Playwright, TypeScript) |
+| `/bstack:detox-tests` | Mobile tests (Detox, React Native) |
+| `/bstack:api-tests` | API tests |
+
+### Normal workflow
+1. New feature: `test-cases` → you approve the table → tests for the cases that you chose.
+2. Small task (fix a test, add a case): ask `/bstack:bstack-mode` directly.
+3. Bug found: `/bstack:bug-report`.
+
+### Learning loop
+Claude learns from your corrections, in this project only.
+1. Correct Claude as you normally do. Or type `learn: <lesson>`.
+2. Run `/bstack:learn`. Claude shows a table of proposals. Nothing changes before you say yes.
+3. Sometimes run `/bstack:dream` to find repeated problems in old sessions.
+
+Lessons become, in this order of preference: an ESLint rule, a guard, a rule, a playbook, or a project fact. Learned files are in `.bstack/` and `.claude/`. Commit them so your team gets them.
+
+### Fix a problem
+| Problem | Do this |
+|---|---|
+| Commands are not found | Run `/plugin` and check that `bstack` is installed and enabled |
+| Hooks do nothing | Run `/bstack:init`. Then restart Claude Code. Node 20 or newer must be in your PATH |
+| Lint hook does nothing | The project needs an `eslint.config.mjs`. `/bstack:init` offers one |
+| Too many false "corrections" | Set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand |
+| Skills use the wrong style | Open `.bstack/conventions.md` and fix the fields. It wins over the defaults |
+
+Full documentation: the `README.md` in the bstack repository.

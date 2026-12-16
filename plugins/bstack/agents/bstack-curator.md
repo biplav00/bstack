@@ -1,6 +1,6 @@
 ---
 name: bstack-curator
-description: Reviews captured feedback signals (bstack inbox entries, dream reports) and decides what is worth learning. Returns concrete, deduplicated proposals. It prefers a deterministic check (ESLint rule, guard) over a prose rule. It does not edit files. Use from /bstack:learn when there are more than a few signals.
+description: Decides which captured feedback signals are worth learning and where they should live. Returns deduplicated proposals, preferring a check (ESLint rule, guard) over a prose rule. Does not edit files. Use from /bstack:learn when more than 5 signals wait.
 tools: Read, Grep, Glob, Bash
 model: inherit
 color: purple

@@ -6,7 +6,8 @@ const EXPLICIT = /^\s*(learn|remember|lesson|rule)\s*[:!]\s*/i;
 
 // Anchored near the start of the prompt to keep false positives low. /bstack:learn also scans the conversation.
 const CORRECTION = [
-  /^\s*(no|nope|wrong|stop|undo|revert)\b/i,
+  /^\s*(no|nope)\b(?!\s+(problem|worries|rush|need|hurry|issue|thanks))/i,
+  /^\s*(wrong|stop|undo|revert)\b/i,
   /^\s*(don'?t|do not|never|always)\b/i,
   /^\s*(that'?s|this is|it'?s) (not|wrong|incorrect|broken)\b/i,
   /^\s*(actually|instead)\b/i,

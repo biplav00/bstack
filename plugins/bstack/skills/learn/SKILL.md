@@ -1,6 +1,6 @@
 ---
 name: learn
-description: The learning step of the bstack self-improving loop. Turns captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions, with the user approving every change. Use when the user corrects you on test work, when a session-start notice or a stop nudge says signals wait, or when the user types /bstack:learn.
+description: Turn captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use after a correction on test work, when a notice says signals wait, or on /bstack:learn.
 argument-hint: "[--session | list | review]"
 allowed-tools: Read Grep Glob Edit Write Bash(bstack-learn *) Bash(npx eslint *)
 ---
