@@ -8,7 +8,8 @@
 //   bstack-learn digest [--days 14] [--max-sessions 20] [--exclude <session>]
 //   bstack-learn guards list
 //   bstack-learn guards add --tool bash|file --pattern <regex> --decision deny|ask --reason "..."
-//   bstack-learn rules init                            create the learned-rules file with its header; prints path
+//   bstack-learn rules init [--global]                 create the learned-rules file with its header; prints path
+//                                                      --global: ~/.claude/rules/learned.md, loaded in every project
 //   bstack-learn report save < report.md               save a dream report (first line: `status: pending`)
 //   bstack-learn report list [--pending]
 //   bstack-learn report done <path>
@@ -28,7 +29,7 @@ const readJsonSafe = (f) => { try { return JSON.parse(readFileSync(f, "utf8")) ?
 const argv = process.argv.slice(2);
 const opts = {};
 const pos = [];
-const BOOL = new Set(["json", "pending"]);
+const BOOL = new Set(["json", "pending", "global"]);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a.startsWith("--")) {
@@ -56,6 +57,16 @@ Format: \`- <imperative rule>. <why, if not obvious> <!-- learned YYYY-MM-DD · 
 
 ## Rules
 `;
+
+const GLOBAL_RULES_HEADER = `# Learned rules (global)
+
+Rules from real feedback that apply in every project. /bstack:learn adds a rule here when the user picks the global scope.
+Budget: about 40 rules. Past that, merge rules or retire stale ones.
+Format: \`- <imperative rule>. <why, if not obvious> <!-- learned YYYY-MM-DD · signals: <ids> · source: correction|lesson|dream -->\`
+
+## Rules
+`;
+const globalRules = join(HOME, ".claude", "rules", "learned.md");
 
 function digestSession(file, mtime) {
   const clip = (s, n) => (s.length > n ? `${s.slice(0, n)}…` : s);
@@ -99,6 +110,7 @@ switch (cmd) {
           inbox: p.inbox,
           conventions: exists(p.conventions),
           rules: exists(p.rules),
+          globalRules: exists(globalRules),
           guards: exists(p.guards),
           playbooks: exists(p.playbooks),
           transcripts: exists(p.transcripts),
@@ -179,12 +191,13 @@ switch (cmd) {
     break;
   }
   case "rules": {
-    if (sub !== "init") die("usage: rules init");
-    if (!existsSync(p.rules)) {
-      mkdirSync(join(p.rules, ".."), { recursive: true });
-      writeFileSync(p.rules, RULES_HEADER);
+    if (sub !== "init") die("usage: rules init [--global]");
+    const [file, header] = opts.global ? [globalRules, GLOBAL_RULES_HEADER] : [p.rules, RULES_HEADER];
+    if (!existsSync(file)) {
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, header);
     }
-    console.log(p.rules);
+    console.log(file);
     break;
   }
   case "report": {

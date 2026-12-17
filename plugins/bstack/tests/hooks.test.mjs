@@ -357,6 +357,19 @@ test("bstack-learn: rules init creates the learned rules file once", () => {
   assert.match(readFileSync(file, "utf8"), /Use getByRole/);
 });
 
+test("bstack-learn: rules init --global uses ~/.claude/rules/learned.md and keeps existing rules", () => {
+  const sb = sandbox();
+  const g = join(sb.env.BSTACK_HOME, ".claude", "rules", "learned.md");
+  const r1 = runCli(["rules", "init", "--global"], sb.env);
+  assert.equal(r1.stdout.trim(), g);
+  assert.match(readFileSync(g, "utf8"), /## Rules/);
+  writeFileSync(g, `${readFileSync(g, "utf8")}- The shell is zsh.\n`);
+  runCli(["rules", "init", "--global"], sb.env);
+  assert.match(readFileSync(g, "utf8"), /The shell is zsh/);
+  assert.ok(!existsSync(join(sb.project, ".claude", "rules", "bstack-learned.md")), "--global must not touch the project file");
+  assert.equal(JSON.parse(runCli(["where"], sb.env).stdout).globalRules, g);
+});
+
 test("bstack-learn: reports need the pending line and can be marked done", () => {
   const sb = sandbox();
   assert.equal(runCli(["report", "save"], sb.env, "no status line").status, 1);

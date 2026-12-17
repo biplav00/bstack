@@ -521,3 +521,12 @@ test("route eval: parses the route line and scores it", () => {
   assert.equal(ev.score(c, null).pass, false);
   assert.equal(ev.score({ playbook: "fallback", skills: [] }, { playbook: "fallback", skills: [] }).pass, true);
 });
+
+test("learn asks project or global for learned rules, and the curator suggests a scope", () => {
+  const learn = readFileSync(join(skillsDir, "learn", "SKILL.md"), "utf8");
+  assert.match(learn, /\| # \| Learn \| Kind \| Scope \| Where \| Signals \|/, "approval table needs a Scope column");
+  assert.match(learn, /L rules init --global/, "global rules go through the CLI");
+  assert.match(learn, /whether each `\?` scope is right/, "the user confirms the scope in the approval question");
+  const cur = readFileSync(join(agentsDir, "bstack-curator.md"), "utf8");
+  assert.match(cur, /- scope: project \| global/, "curator output has a scope field");
+});

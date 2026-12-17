@@ -119,6 +119,7 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 |---|---|---|
 | Project facts (commands, folders, accounts) | `.bstack/conventions.md` | No (ignored) |
 | Learned rules (Claude Code loads them) | `.claude/rules/bstack-learned.md` | No (ignored) |
+| Global learned rules (when you pick the global scope; loaded in every project) | `~/.claude/rules/learned.md` | Not in any repo |
 | Playbooks | `.claude/playbooks/*.md` | No (ignored) |
 | Guards | `.bstack/guards.json` | No (ignored) |
 | Notes for Claude (the bstack block) | `CLAUDE.local.md` | No (ignored) |

@@ -40,7 +40,7 @@ Ignore anything with secrets, credentials, or personal data, and anything about 
    Use `ask` unless the action is never acceptable. Test the regex in your head on one hit and one near miss.
 3. **Path-scoped rule:** guidance for some files only. `.claude/rules/<topic>.md` with `paths:` frontmatter.
 4. **Playbook:** a multi-step procedure. `.claude/playbooks/<slug>.md` with frontmatter `when: <one line>`.
-5. **Learned rule:** one imperative line in `.claude/rules/bstack-learned.md`.
+5. **Learned rule:** one imperative line. Scope `project` (`.claude/rules/bstack-learned.md`) when it is about this project. Scope `global` (`~/.claude/rules/learned.md`, loaded in every project) when it is about the user's machine or way of working: shell, git, editor, tools. A QA practice that is true in every project is a skill patch note (7), not a global rule.
 6. **Convention fact:** a project fact (command, folder, account, environment) in `.bstack/conventions.md`. Facts go here. Imperative rules go in 5.
 7. **Skill patch note:** a general QA rule that is true in every project. Propose text for `.bstack/proposed-skill-edits/<skill>.md`. The user applies it in the bstack repo. Never propose edits to installed plugin files.
 
@@ -53,6 +53,7 @@ Lint rule and guard come first. A prose rule is the last choice.
 - signals: <ids>
 - target: <file path, or "guards">
 - kind: eslint | guard | path-rule | playbook | learned-rule | convention | skill-patch
+- scope: project | global (global only for learned-rule)
 - change: <exact text to add, old→new, or the exact bstack-learn command>
 - why: <one line: which tests it passes, and why this place>
 
