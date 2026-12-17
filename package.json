@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test plugins/bstack/tests/hooks.test.mjs plugins/bstack/tests/plugin.test.mjs"
+    "test": "node --test plugins/bstack/tests/hooks.test.mjs plugins/bstack/tests/plugin.test.mjs",
+    "eval": "node evals/route.mjs"
   },
   "engines": { "node": ">=20" }
 }

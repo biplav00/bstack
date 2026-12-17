@@ -61,7 +61,7 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
 
 | Playbook | When |
 |---|---|
-| `playbooks/new-feature.md` | A new feature, a ticket, or "what should I test" |
+| `playbooks/new-feature.md` | A new feature, a ticket, "what should I test", or tests for a page, flow, or endpoint that has none yet |
 | `playbooks/flaky-test.md` | A test is flaky or fails |
 | `playbooks/bug-found.md` | A bug was found, or notes need to become a bug report |
 | `playbooks/review-handoff.md` | "Review these tests", or tests are ready to hand over |

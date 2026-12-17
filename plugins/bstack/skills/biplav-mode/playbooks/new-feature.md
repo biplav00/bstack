@@ -1,5 +1,5 @@
 ---
-when: a new feature, a ticket, or "what should I test"
+when: a new feature, a ticket, "what should I test", or tests for a page, flow, or endpoint that has none yet
 ---
 
 # new-feature
