@@ -44,12 +44,14 @@ Rules to remember:
 ## 3. Approve
 Show one table:
 
-| # | Learn | Kind | Where | Signals |
-|---|---|---|---|---|
+| # | Learn | Kind | Scope | Where | Signals |
+|---|---|---|---|---|---|
 
 Under the table, show the exact text, diff, or `bstack-learn` command for each proposal. Add one line for the ignored signals, with a short reason for each.
 
-End the message with one question: which proposals to apply (all, none, or a list of numbers, with edits if needed). **Do not apply anything before the user answers.**
+**Scope.** Each `learned-rule` is `project` or `global`. Write the curator's suggestion in the Scope column, with `?` after it (`global?`). Suggest `global` when the rule is about the user's machine or way of working (shell, git, editor, tools) and not about this project. Every other kind is `project`: lint rules, guards, and conventions only work inside one project.
+
+End the message with one question: which proposals to apply (all, none, or a list of numbers, with edits if needed), and whether each `?` scope is right. Put both in the same question. **Do not apply anything before the user answers.**
 
 ## 4. Apply
 | Kind | What to do |
@@ -58,7 +60,7 @@ End the message with one question: which proposals to apply (all, none, or a lis
 | `guard` | Run the approved `L guards add …` command exactly as shown. Then run `L guards list` to confirm |
 | `path-rule` | Create or extend `.claude/rules/<topic>.md` with `paths:` frontmatter |
 | `playbook` | Write `.claude/playbooks/<slug>.md` with the frontmatter line `when: …` |
-| `learned-rule` | Run `L rules init`. It prints the file path. Add the rule under `## Rules` in the format given in the file header |
+| `learned-rule` | Run `L rules init` (project) or `L rules init --global` (global, `~/.claude/rules/learned.md`). It prints the file path. Add the rule under `## Rules` in the format given in the file header. Check that file for the same rule first |
 | `convention` | Edit the correct field in `.bstack/conventions.md` |
 | `skill-patch` | Write the text to `.bstack/proposed-skill-edits/<skill>.md`. Tell the user to apply it in their bstack repo. Never edit installed plugin files |
 
@@ -73,7 +75,7 @@ If the learned rules file has more than 35 rules, add the curator's consolidatio
 End with one line that says what changed. Example: "1 lint rule, 1 convention added. 4 signals ignored." Do not commit unless the user asks.
 
 ## Review (`/bstack:learn review`)
-1. Read the learned rules file, `.bstack/guards.json`, `.bstack/conventions.md`, and `.claude/playbooks/`.
+1. Read the learned rules files (project and global, from `L where`), `.bstack/guards.json`, `.bstack/conventions.md`, and `.claude/playbooks/`.
 2. Find rules that say the same thing. Propose a merge.
 3. Find rules that conflict with each other or with conventions. Ask the user which is right.
 4. Find rules that an ESLint rule or a guard now covers. Propose to remove the prose rule.
