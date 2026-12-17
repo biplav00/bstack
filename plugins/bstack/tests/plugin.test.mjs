@@ -82,6 +82,35 @@ test("the router names only skills that exist, and routes every task skill", () 
   }
 });
 
+test("router playbooks have a when line, name only real skills, and are all listed in the router", () => {
+  const dir = join(skillsDir, "biplav-mode", "playbooks");
+  const books = readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
+  assert.ok(books.length >= 4, "expected the built-in playbooks");
+  for (const b of books) {
+    assert.ok(frontmatter(join(dir, `${b}.md`)).when, `${b}: when`);
+    const body = readFileSync(join(dir, `${b}.md`), "utf8");
+    for (const [, n] of body.matchAll(/`([a-z-]+)`/g)) {
+      assert.ok(skills.includes(n) || agents.includes(n) || books.includes(n), `playbook ${b} names missing skill: ${n}`);
+    }
+  }
+  const text = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
+  const listed = [...text.matchAll(/playbooks\/([a-z-]+)\.md/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(listed)].sort(), [...books].sort(), "router must list exactly the playbook files");
+});
+
+test("router report has a decision trace that cites real style rules", () => {
+  const text = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
+  const rules = [...text.matchAll(/^\d+\. \*\*(.+?)\.\*\*/gm)].map((m) => m[1]);
+  assert.ok(rules.length >= 8, "style rules not found");
+  const report = text.slice(text.indexOf("### Report format"), text.indexOf("## Step 5"));
+  for (const field of ["Playbook", "Decisions", "Ran", "Found", "Not tested", "Run again", "Evidence"]) {
+    assert.ok(report.includes(`**${field}:**`), `report format misses ${field}`);
+  }
+  const cited = [...report.matchAll(/`([^`\n]+?) → /g)].map((m) => m[1]);
+  assert.ok(cited.length > 0, "report format needs an example decision");
+  for (const c of cited) assert.ok(rules.includes(c), `example cites unknown style rule: ${c}`);
+});
+
 test("docs mention only real /bstack: commands", () => {
   for (const f of [join(repo, "README.md"), join(skillsDir, "help", "SKILL.md"), join(skillsDir, "init", "SKILL.md")]) {
     for (const m of readFileSync(f, "utf8").matchAll(/\/bstack:([a-z-]+)/g)) {

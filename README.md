@@ -59,7 +59,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 /bstack:biplav-mode write a bug report from these notes
 ```
 
-`biplav-mode` is the router. It reads the task and picks one skill. For a new feature it writes a test case table first and waits for your approval before it writes code.
+`biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
 
 ## Skills
 
@@ -101,7 +101,7 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 | `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
 | `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
 | `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:learn` exists. It never blocks |
-| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push and `reset --hard`. Learned guards are in `.bstack/guards.json` |
+| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
 | `/bstack:learn` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
 | `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
@@ -150,7 +150,7 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.
-2. Add the skill to the table in `biplav-mode`.
+2. Add the skill to the table in `biplav-mode`. If it is part of a multi-step job, add it to a playbook in `biplav-mode/playbooks/`.
 3. Every time you correct the agent, ask: can a lint rule, a type, or a guard catch this? If yes, add that check. Do not only add a line to a skill.
 
 ## Credits

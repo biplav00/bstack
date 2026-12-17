@@ -55,24 +55,34 @@ Read the full SKILL.md of the chosen skill before you start work.
 
 **Models by role.** For large drafting (many cases, a full test plan), use the `bstack-drafter` agent (fast model). For a review of many files, use the `bstack-reviewer` agent (strong model). `review-tests` also uses the `bstack-attacker` agent (a different model) to find bugs that would get through. Check the result yourself before you show it.
 
-## Step 3: Plan before code
+## Step 3: Run the playbook
 
-For a new feature, or when no test cases exist:
+A playbook is a fixed list of steps for one kind of job. Pick the one whose `when:` line matches the task:
 
-1. Use `test-cases` and show the table.
-2. Stop. Wait for the user to approve the table.
-3. Write code only for the cases with `Automate = Yes`.
+| Playbook | When |
+|---|---|
+| `playbooks/new-feature.md` | A new feature, a ticket, or "what should I test" |
+| `playbooks/flaky-test.md` | A test is flaky or fails |
+| `playbooks/bug-found.md` | A bug was found, or notes need to become a bug report |
+| `playbooks/review-handoff.md` | "Review these tests", or tests are ready to hand over |
 
-If the user gives a clear, small task ("fix this flaky test"), skip the plan and go to Step 4.
+- Copy the playbook's steps into your todo list word for word. Do not skip or merge steps.
+- If a project playbook in `.claude/playbooks/` also matches, it adds to or overrides the built-in one. The project playbook wins.
+- If no playbook fits (for example a test plan or an exploratory session), use the skill from Step 2 and the general rules below. Then verify (Step 4).
+- If no skill fits either (for example a load test, an accessibility audit, or CI setup for tests), do not force a skill:
+  1. Say so in one line, and name the closest skill.
+  2. Write a short playbook for this task: numbered steps, each with a "done when" condition, and the verify step last.
+  3. STOP. Wait for the user to approve it. Then run it like a built-in playbook.
+  4. At the end, offer to save it as a project playbook with `learn`.
 
-## Step 4: Do the work
+General rules for all work:
 
 - Read existing tests first. Copy the project style and layout. Use the `references/structure.md` of the target skill only when the project has no layout.
 - Make small changes. One behavior for each test.
 - Never use fixed waits (`sleep`, `waitForTimeout`) to fix a timing problem. Wait for a condition.
 - Put the test case ID in the test name when a case table exists.
 
-## Step 5: Verify
+## Step 4: Verify
 
 Show your work: give the command you ran and what you saw.
 
@@ -81,14 +91,46 @@ Show your work: give the command you ran and what you saw.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.
-- Report: what you tested, what you found, and the command to run the tests again. List the cases that are not automated.
+- Report in the format below.
 
-## Step 6: Learn
+### Report format
+
+End every task with this report. A reviewer must be able to check each line.
+
+```
+**Playbook:** <playbook name>, or "none: <skill>"
+**Decisions:**
+- <style rule> → <the choice it changed>
+**Ran:** <command> → <result>
+**Found:** <bugs or findings, or "nothing">
+**Not tested:** <cases not automated, and checks you skipped>
+**Run again:** <command>
+**Evidence:** <file path>
+```
+
+- A decision names one rule from "Biplav's style" by its bold name, and the concrete choice it changed. Example: `Wait for a condition → used expect(locator).toBeVisible(), not waitForTimeout(2000)`.
+- List only rules that changed a choice. If no rule changed anything, write "none".
+- **Not tested** is never empty. If you truly skipped nothing, say why the coverage is complete.
+
+## Step 5: Learn
 
 If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the stop nudge.
 
+## Pause and ask
+
+Stop and ask the user before you:
+
+- Change product code, even to make a test pass.
+- Skip, quarantine, or delete a test (`test.skip`, `xit`, `test.fixme`). A guard asks for you.
+- Update snapshot or screenshot baselines (`--update-snapshots`, `-u`). A guard asks for you.
+- Loosen an assertion or raise a timeout to make a test pass.
+- Run tests against production or a shared environment, or send real email, SMS, or payments.
+- Delete or overwrite shared test data, fixtures, or seed scripts.
+- File a bug in a tracker, or post to a team channel.
+
+Say what you want to do, why, and what could go wrong. Then wait.
+
 ## Rules
 
-- Do not change product code to make a test pass, unless the user asks.
 - If a test finds a real bug, do not hide it. Use `bug-report`.
 - Do not guess a requirement. Ask.
