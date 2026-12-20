@@ -59,7 +59,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 /bstack:biplav-mode write a bug report from these notes
 ```
 
-`biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
+`biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, CI failure, visual diff, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
 
 ## Skills
 
@@ -74,11 +74,12 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 | `exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `bug-report` | Raw notes or a failing test to a clear bug report |
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
-| `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail), and an attack pass. Verdict `ready` or `not ready` |
-| `test-structure` | Test levels, naming, test design, data, review checklist |
+| `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Verdict `ready` or `not ready` |
+| `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills; not in the `/` menu |
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
 | `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
+| `test-impact` | Which tests cover a change (PR, diff, release), what to run, and the gaps |
 | `reflect` | The learning step of the self-improving loop |
 | `dream` | Review past sessions. Writes playbooks and a report of proposals |
 
@@ -149,6 +150,8 @@ npm test
 Hooks have no dependencies, fail open, and keep their side effects behind `isMain`. Tests use a fake HOME, data folder, and project. Change the `version` in `plugin.json` for each user-visible change.
 
 `npm run eval` checks the router on real requests. It sends each case in `evals/routing.jsonl` to Claude with the plugin loaded and checks the playbook and skills it picks. It costs model calls, so it is not part of `npm test`. Run it after you change `biplav-mode` or a playbook. When the router picks the wrong route in real use, add that request as a case.
+
+`npm run eval:outputs` checks what skills write, not only where they route. Each case in `evals/outputs.jsonl` gives a ticket and the boundaries, roles, and negative cases a good case table must name. Run it after you change `test-cases` or `test-structure`.
 
 ## Add a skill
 
