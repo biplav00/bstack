@@ -48,6 +48,8 @@ If a fact is missing and you cannot find it in the repository, ask. Put all open
 | Automate: mobile app (React Native) | `detox-tests` |
 | Automate: API (REST or GraphQL) | `api-tests` |
 | Web flow that also calls an API | `playwright-tests`, then `api-tests` for the API checks |
+| What to test or run for a PR, diff, or release (regression scope) | `test-impact` |
+| Accessibility checks in web tests | `playwright-tests` (its Accessibility section) |
 
 Always read `test-structure` before you write or review automated tests.
 
@@ -62,18 +64,20 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
 | Playbook | When |
 |---|---|
 | `playbooks/new-feature.md` | A new feature, a ticket, "what should I test", or tests for a page, flow, or endpoint that has none yet |
-| `playbooks/flaky-test.md` | A test is flaky or fails |
+| `playbooks/flaky-test.md` | A test is flaky or fails on this computer |
+| `playbooks/ci-failure.md` | A test fails in CI but passes locally, or a CI run failed |
+| `playbooks/visual-diff.md` | A screenshot test fails, or baselines need an update |
 | `playbooks/bug-found.md` | A bug was found, or notes need to become a bug report |
 | `playbooks/review-handoff.md` | "Review these tests", or tests are ready to hand over |
 
 - Copy the playbook's steps into your todo list word for word. Do not skip or merge steps.
 - If a project playbook in `.claude/playbooks/` also matches, it adds to or overrides the built-in one. The project playbook wins.
 - If no playbook fits (for example a test plan or an exploratory session), use the skill from Step 2 and the general rules below. Then verify (Step 4).
-- If no skill fits either (for example a load test, an accessibility audit, or CI setup for tests), do not force a skill:
+- If no skill fits either (for example a load test, a full manual accessibility audit with a screen reader, or CI setup for tests), do not force a skill:
   1. Say so in one line, and name the closest skill.
   2. Write a short playbook for this task: numbered steps, each with a "done when" condition, and the verify step last.
   3. STOP. Wait for the user to approve it. Then run it like a built-in playbook.
-  4. At the end, offer to save it as a project playbook with `learn`.
+  4. At the end, offer to save it as a project playbook with `reflect`.
 
 General rules for all work:
 
@@ -86,7 +90,7 @@ General rules for all work:
 
 Show your work: give the command you ran and what you saw.
 
-- Run the tests you wrote. Run them three times. If one run fails, the test is flaky: use `repro-first`.
+- Run the tests you wrote, for the run count in `test-structure` (section 6a). If one run fails, the test is flaky: use `repro-first`.
 - **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. Never hide them. For a small fix to one existing test, the checklist is enough.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
@@ -114,7 +118,7 @@ End every task with this report. A reviewer must be able to check each line.
 
 ## Step 5: Learn
 
-If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the stop nudge.
+If the user corrected you during this task, or a test was flaky, use the `reflect` skill. Do not wait for the stop nudge.
 
 ## Pause and ask
 

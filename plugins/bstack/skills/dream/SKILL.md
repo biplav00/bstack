@@ -1,6 +1,6 @@
 ---
 name: dream
-description: Offline self-review of past sessions. Reads recent Claude Code transcripts of this project for repeated mistakes, repeated corrections, and test procedures that keep being rediscovered. Writes playbooks and a report of proposals for /bstack:learn. Use between tasks or on a schedule, not during active work.
+description: Offline self-review of past sessions. Reads recent Claude Code transcripts of this project for repeated mistakes, repeated corrections, and test procedures that keep being rediscovered. Writes playbooks and a report of proposals for /bstack:reflect. Use between tasks or on a schedule, not during active work.
 argument-hint: "[days=14]"
 disable-model-invocation: true
 context: fork
@@ -11,7 +11,7 @@ allowed-tools: Read Grep Glob Write Bash(bstack-learn *)
 
 You run in a forked context and cannot ask the user anything.
 - You may write playbooks to this project's `.claude/playbooks/` only.
-- Everything else is a proposal: lint rules, guards, rules, conventions. Put these in the report. `/bstack:learn` gets the user's approval.
+- Everything else is a proposal: lint rules, guards, rules, conventions. Put these in the report. `/bstack:reflect` gets the user's approval.
 
 Every `bstack-learn` call takes `--data "${CLAUDE_PLUGIN_DATA}"`. In this text, `L` means that command.
 The arguments are `$ARGUMENTS`. A number is the day window (default 14).
@@ -56,4 +56,4 @@ Ignore one-time task details, anything already covered, and anything with secret
   ```
 
 ## 4. Return
-Write 3 to 5 lines: sessions scanned, playbooks written or updated, number of proposals, and the report path. Say that `/bstack:learn` reviews the proposals.
+Write 3 to 5 lines: sessions scanned, playbooks written or updated, number of proposals, and the report path. Say that `/bstack:reflect` reviews the proposals.

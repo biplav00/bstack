@@ -37,13 +37,13 @@ Before you start: for a new feature with no approved case table, use `test-cases
 
 Use `repro-first` for the runs and the evidence. The Detox steps:
 
-1. Run the test 5 times on a clean emulator or simulator.
+1. Run the test the "reproduce" number of times from `test-structure` (section 6a) on a clean emulator or simulator.
 2. Check the artifacts: screenshots, logs, and videos.
 3. Find the root cause: missing `testID`, animation, state leak, or slow backend.
 4. Fix the cause. Do not only increase the timeout.
 
 ## Done
 
-- Tests pass 3 times in a row.
+- Tests pass for the run count in `test-structure` (section 6a).
 - No `sleep`. No `.only`.
 - Report the build command and the test command.

@@ -1,4 +1,4 @@
-// Stop: once for each session, after enough human feedback, remind the USER that /bstack:learn exists.
+// Stop: once for each session, after enough human feedback, remind the USER that /bstack:reflect exists.
 // It never blocks Claude. The message goes to the user (systemMessage), not to the model.
 import { emit, enabled, isMain, paths, projectDir, readInput, readJson, readJsonl, writeJson } from "./lib.mjs";
 
@@ -15,7 +15,7 @@ if (isMain(import.meta.url)) {
     const mine = readJsonl(p.inbox).filter((e) => e.session_id === input.session_id && e.strength !== "weak");
     if (mine.length < THRESHOLD) process.exit(0);
     writeJson(p.state, { ...state, nudged: [...(state.nudged ?? []).slice(-50), input.session_id] });
-    emit({ systemMessage: `💡 ${mine.length} corrections or lessons captured this session. Run /bstack:learn to make them permanent.` });
+    emit({ systemMessage: `💡 ${mine.length} corrections or lessons captured this session. Run /bstack:reflect to make them permanent.` });
   } catch {}
   process.exit(0);
 }

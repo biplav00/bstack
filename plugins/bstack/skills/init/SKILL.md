@@ -53,7 +53,7 @@ The hooks of the learning loop start working in this project when `.bstack/confi
    ```
    <!-- bstack:begin -->
    For QA work, read `.bstack/conventions.md` first. Use `/bstack:biplav-mode` to start a QA task.
-   Learned rules are in `.claude/rules/bstack-learned.md`. Use `/bstack:learn` to turn corrections into permanent checks.
+   Learned rules are in `.claude/rules/bstack-learned.md`. Use `/bstack:reflect` to turn corrections into permanent checks.
    <!-- bstack:end -->
    ```
 2. **Lint**: if the project has no ESLint config (`configs.eslint` and `configs.eslintLegacy` are empty):

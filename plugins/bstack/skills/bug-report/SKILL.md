@@ -83,6 +83,6 @@ Rules:
 
 First prove that the product is wrong and the test is right:
 
-1. Run the test 3 times. If some runs pass and some fail, the test is flaky: use `repro-first` to find the cause. The cause can be in the test or in the product (for example, a race condition).
+1. Run the test for the "call it done" run count in `test-structure` (section 6a). If some runs pass and some fail, the test is flaky: use `repro-first` to find the cause. The cause can be in the test or in the product (for example, a race condition).
 2. Do the steps by hand, or with the API, to confirm the product behavior.
 3. Add the test name, the trace or log, and the run command to the report.

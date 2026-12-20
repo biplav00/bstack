@@ -3,18 +3,19 @@
 // Usage: node evals/route.mjs [--model <model>] [--only <substring>] [--jobs 4]
 // Exit code: 0 all routed right, 1 a wrong route, 2 a run errored (rerun it).
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const plugin = join(here, "..", "plugins", "bstack");
+const books = readdirSync(join(plugin, "skills", "biplav-mode", "playbooks")).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
 
 // The eval asks only for the routing decision, so no work is done and no files are touched.
 const ASK = `\n\nEVAL MODE: Only route this task. Do not do the work, do not ask questions, do not read files.
 Reply with exactly one line:
-PLAYBOOK: <new-feature | flaky-test | bug-found | review-handoff | none | fallback> | SKILLS: <bstack skills you would use, comma-separated, in order>
+PLAYBOOK: <${books.join(" | ")} | none | fallback> | SKILLS: <bstack skills you would use, comma-separated, in order>
 Use "none" when a skill fits but no playbook does. Use "fallback" when no bstack skill fits.`;
 
 export const loadCases = (file = join(here, "routing.jsonl")) =>
@@ -36,9 +37,12 @@ export function score(c, route) {
   return missing.length ? { pass: false, why: `missing skill ${missing.join(", ")}` } : { pass: true, why: "" };
 }
 
-function ask(prompt, model) {
+const ask = (prompt, model) => runClaude(`/bstack:biplav-mode ${prompt}${ASK}`, model);
+
+/** Run headless Claude with the plugin loaded, no edit tools, in an empty temp folder. */
+export function runClaude(fullPrompt, model) {
   const cwd = mkdtempSync(join(tmpdir(), "bstack-eval-"));
-  const args = ["-p", `/bstack:biplav-mode ${prompt}${ASK}`, "--plugin-dir", plugin, "--disallowedTools", "Bash", "Write", "Edit", "NotebookEdit"];
+  const args = ["-p", fullPrompt, "--plugin-dir", plugin, "--disallowedTools", "Bash", "Write", "Edit", "NotebookEdit"];
   if (model) args.push("--model", model);
   return new Promise((done) => {
     const p = spawn("claude", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });

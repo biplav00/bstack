@@ -45,7 +45,7 @@ test("frontmatter values have no unquoted ': ' (invalid YAML)", () => {
 });
 
 test("routing: setup skills never start by themselves, test skills keep the gates", () => {
-  for (const s of ["init", "update", "help", "dream"]) {
+  for (const s of ["init", "update-bstack", "help", "dream"]) {
     assert.equal(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", `${s} must not start by itself`);
   }
   for (const s of ["playwright-tests", "detox-tests", "api-tests"]) {
@@ -119,7 +119,7 @@ test("docs mention only real /bstack: commands", () => {
   }
   const help = readFileSync(join(skillsDir, "help", "SKILL.md"), "utf8");
   for (const s of skills.filter((n) => !["help", "init", "biplav-mode"].includes(n))) {
-    assert.ok(help.includes(`/bstack:${s}`) || ["learn", "dream", "test-structure"].includes(s), `help does not list ${s}`);
+    assert.ok(help.includes(`/bstack:${s}`) || ["reflect", "dream", "test-structure"].includes(s), `help does not list ${s}`);
   }
 });
 
@@ -207,7 +207,7 @@ test("update hook: shows one notice for a newer version, then stays silent", () 
   const msg = JSON.parse(a.stdout).systemMessage;
   assert.match(msg, /99\.0\.0/);
   assert.match(msg, new RegExp(installed.replace(/\./g, "\\.")));
-  assert.match(msg, /\/bstack:update/);
+  assert.match(msg, /\/bstack:update-bstack/);
   assert.equal(runUpdateHook(env).stdout, "", "second session must be silent");
 });
 
@@ -522,8 +522,21 @@ test("route eval: parses the route line and scores it", () => {
   assert.equal(ev.score({ playbook: "fallback", skills: [] }, { playbook: "fallback", skills: [] }).pass, true);
 });
 
+test("output eval: cases name real skills, regexes compile, and scoring finds misses", async () => {
+  const out = await import("../../../evals/outputs.mjs");
+  const cases = ev.loadCases(join(repo, "evals", "outputs.jsonl"));
+  assert.ok(cases.length >= 3);
+  for (const c of cases) {
+    assert.ok(skills.includes(c.skill), `unknown skill ${c.skill}`);
+    for (const re of c.must) new RegExp(re, "i");
+  }
+  const c = { must: ["\\b17\\b", "empty"] };
+  assert.deepEqual(out.scoreOutput(c, "| TC1 | age 17 | error |\n| TC2 | empty age |"), { pass: true, missing: [] });
+  assert.deepEqual(out.scoreOutput(c, "| TC1 | age 170 |").missing, ["\\b17\\b", "empty"]);
+});
+
 test("learn asks project or global for learned rules, and the curator suggests a scope", () => {
-  const learn = readFileSync(join(skillsDir, "learn", "SKILL.md"), "utf8");
+  const learn = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
   assert.match(learn, /\| # \| Learn \| Kind \| Scope \| Where \| Signals \|/, "approval table needs a Scope column");
   assert.match(learn, /L rules init --global/, "global rules go through the CLI");
   assert.match(learn, /whether each `\?` scope is right/, "the user confirms the scope in the approval question");

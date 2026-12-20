@@ -12,7 +12,7 @@ Find what is wrong with the tests. Do not praise. Do not edit files unless the u
 1. Read `.bstack/conventions.md` if it exists. Read `test-structure`.
 2. Read the tests and the test case table (if one exists). Run the tests if you can.
 3. **Checklist review.** Delegate to the `bstack-reviewer` agent when more than 5 files are in scope. Do it yourself for a small scope. Check each item below. Cite `file:line` for each finding.
-4. **Mutation check** (proof that the tests can fail). See the section below.
+4. **Mutation check** (proof that the tests can fail). See the section below. If it is not possible, do the **fault injection** check instead.
 5. **Attack pass.** Use the `bstack-attacker` agent, which is a different model from the reviewer. Run it in mode `code` on the tests. When a case table exists, run it again in mode `table`. Add each real escape as a finding. Check each escape yourself before you add it: drop any that the tests already catch.
 6. Return one findings table. Then stop.
 
@@ -32,6 +32,16 @@ Run it when the project can run the tests on this computer (no live server, no r
    - All mutants `killed`: say the score.
    - `stopped` is set: the time budget ended the check early. Report how many mutants ran.
 5. If you cannot run it, say why in one line. Never write "mutation check passed" without a run.
+
+## Fault injection (when the mutation check is not possible)
+
+Use it when the product is not JS or TS on this computer: a deployed app, or a backend in another language. It breaks what the app receives instead of the app's code.
+
+- **Web tests (Playwright):** copy one spec under test to `<name>.fault.spec.ts` in the same folder. At the top, add one `test.beforeEach` that breaks a response the tests depend on, with `page.route`. Examples: `route.fulfill({ status: 500 })`, an empty list `route.fulfill({ json: [] })`, or the real response with one field removed (`route.fetch()`, then change the JSON). Run only that file. Then delete it. Never commit a `.fault.spec.ts` file.
+- **Mobile tests (Detox):** only if the project already has a mock server or a mock mode. Point it at a broken response the same way. Otherwise say "fault injection not possible: no mock server".
+- **API tests:** they call the server directly, so nothing can sit in between. Say "fault injection not possible: API tests hit the server". The checklist and attack pass still run.
+
+Break at most 3 things, one at a time. Read the result like a mutant: a test that still passes against a broken response is a `high` finding: "Tests pass when `<endpoint>` returns `<break>`". If every run fails as it should, say how many breaks were caught.
 
 ## Checklist
 
@@ -56,8 +66,8 @@ Run it when the project can run the tests on this computer (no live server, no r
 Severity: `high` = the test can pass when the product is broken (a survived mutant that changes behavior, or an escape you checked). `medium` = flaky or hard to keep. `low` = style, or a survived mutant that likely changes nothing.
 
 End with these lines:
-- Checks run: checklist, mutation (score or "not possible: reason"), attack (code, table).
+- Checks run: checklist, mutation (score or "not possible: reason"), fault injection (if run: breaks caught of tried), attack (code, table).
 - The count of each severity.
 - The verdict `ready` or `not ready`. Say `not ready` if any `high` exists.
 
-If the same problem appears in three or more places, tell the user to run `learn` so a lint rule or guard can stop it.
+If the same problem appears in three or more places, tell the user to run `reflect` so a lint rule or guard can stop it.

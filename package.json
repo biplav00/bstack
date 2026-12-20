@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test plugins/bstack/tests/hooks.test.mjs plugins/bstack/tests/plugin.test.mjs",
-    "eval": "node evals/route.mjs"
+    "eval": "node evals/route.mjs",
+    "eval:outputs": "node evals/outputs.mjs"
   },
   "engines": { "node": ">=20" }
 }

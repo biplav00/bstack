@@ -74,7 +74,7 @@ test("classify: polite 'no problem' is not a correction", () => {
 });
 
 test("classify: normal requests and slash commands are ignored", () => {
-  for (const s of ["write a login test", "run the smoke tests", "/bstack:learn", "", "add a test for the cart page"]) {
+  for (const s of ["write a login test", "run the smoke tests", "/bstack:reflect", "", "add a test for the cart page"]) {
     assert.equal(classify(s), null, s);
   }
 });
@@ -221,6 +221,14 @@ test("guard-bash: learned guards from guards.json apply, bad entries are skipped
   assert.equal(ok.stdout, "");
 });
 
+test("guards ask when they cannot read their input", () => {
+  const sb = sandbox();
+  for (const h of ["guard-bash", "guard-files"]) {
+    const r = spawnSync("node", [hook(h)], { input: "not json", env: sb.env, encoding: "utf8" });
+    assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask", h);
+  }
+});
+
 test("guard-bash: does nothing in a project without bstack", () => {
   const sb = sandbox({ initialized: false });
   const r = run(hook("guard-bash"), { tool_input: { command: "git commit --no-verify" }, cwd: sb.project }, sb.env);
@@ -313,7 +321,7 @@ test("stop-nudge: nudges once after 2 corrections in a session, never twice", ()
   run(hook("capture-feedback"), { prompt: "No, stop", session_id: "s9", cwd: sb.project }, sb.env);
   assert.equal(stop().stdout, "");
   run(hook("capture-feedback"), { prompt: "that's wrong", session_id: "s9", cwd: sb.project }, sb.env);
-  assert.match(JSON.parse(stop().stdout).systemMessage, /\/bstack:learn/);
+  assert.match(JSON.parse(stop().stdout).systemMessage, /\/bstack:reflect/);
   assert.equal(stop().stdout, "");
 });
 

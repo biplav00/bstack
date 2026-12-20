@@ -38,7 +38,7 @@ export function decide({ cache, current, now = Date.now() }) {
 }
 
 export function noticeText(current, latest) {
-  return `[bstack] A new version is available: ${latest} (you have ${current}). Run /bstack:update to get it.`;
+  return `[bstack] A new version is available: ${latest} (you have ${current}). Run /bstack:update-bstack to get it.`;
 }
 
 /** Fetch the newest published version. Returns a version string or null. Never throws. */
