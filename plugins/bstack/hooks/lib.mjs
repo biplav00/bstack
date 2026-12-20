@@ -79,9 +79,19 @@ export function enabled(project) {
   return installed(project) && readJson(join(project, ".bstack", "config.json"), {})?.learn?.hook !== false;
 }
 
-export async function readInput() {
-  let raw = "";
-  for await (const chunk of process.stdin) raw += chunk;
+/** Hook JSON from stdin. Gives up after `ms` if stdin never closes, so a hook can't hang until Claude's timeout. */
+export async function readInput(ms = 2000) {
+  const raw = await new Promise((done) => {
+    let s = "";
+    const finish = () => {
+      clearTimeout(timer);
+      process.stdin.destroy();
+      done(s);
+    };
+    const timer = setTimeout(finish, ms);
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (c) => (s += c)).on("end", finish).on("error", finish);
+  });
   try {
     const v = JSON.parse(raw || "{}");
     return v && typeof v === "object" ? v : {};
