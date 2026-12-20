@@ -73,7 +73,7 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
   1. Say so in one line, and name the closest skill.
   2. Write a short playbook for this task: numbered steps, each with a "done when" condition, and the verify step last.
   3. STOP. Wait for the user to approve it. Then run it like a built-in playbook.
-  4. At the end, offer to save it as a project playbook with `learn`.
+  4. At the end, offer to save it as a project playbook with `reflect`.
 
 General rules for all work:
 
@@ -114,7 +114,7 @@ End every task with this report. A reviewer must be able to check each line.
 
 ## Step 5: Learn
 
-If the user corrected you during this task, or a test was flaky, use the `learn` skill. Do not wait for the stop nudge.
+If the user corrected you during this task, or a test was flaky, use the `reflect` skill. Do not wait for the stop nudge.
 
 ## Pause and ask
 

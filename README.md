@@ -19,7 +19,7 @@ Requires Node 20 or newer in your PATH. To test before you push changes, use the
 ## Update
 
 ```
-/bstack:update
+/bstack:update-bstack
 ```
 
 It checks for a new version, runs the plugin update commands, and tells you to restart Claude Code. You can also run them yourself:
@@ -67,7 +67,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 |---|---|
 | `help` | How to use bstack, and the status of this project |
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
-| `update` | Update bstack to the newest version |
+| `update-bstack` | Update bstack to the newest version |
 | `biplav-mode` | Biplav's QA style and router. Picks the skill and verifies the work |
 | `test-cases` | Requirement to a reviewed test case table |
 | `test-plan` | Short test plan for a feature or release |
@@ -79,7 +79,7 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
 | `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
-| `learn` | The learning step of the self-improving loop |
+| `reflect` | The learning step of the self-improving loop |
 | `dream` | Review past sessions. Writes playbooks and a report of proposals |
 
 ## Self-improving loop
@@ -90,7 +90,7 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
  capture (hooks, automatic)                     learn (skills, you approve every change)
  ────────────────────────────                   ───────────────────────────────────────────────
  "no, don't…" / "why did you…"  ─┐
- "learn: <lesson>"               ├─► inbox ─► /bstack:learn ─► lint rule · guard · rule · playbook · convention
+ "learn: <lesson>"               ├─► inbox ─► /bstack:reflect ─► lint rule · guard · rule · playbook · convention
  failed commands                 ─┘             ▲
  past session transcripts ───────► /bstack:dream ─► report
 ```
@@ -100,11 +100,11 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 | `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first. Prompts that start with "always", "never", or "don't" are logged as weak: Claude follows them without assuming a mistake |
 | `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
 | `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
-| `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:learn` exists. It never blocks |
+| `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:reflect` exists. It never blocks |
 | `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
-| `/bstack:learn` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
-| `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:learn` |
+| `/bstack:reflect` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
+| `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:reflect` |
 | `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
 | `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |
 | `bstack-attacker` agent (different model from the reviewer) | Finds bugs that would still pass: attacks the case table and the test code. Never edits |
@@ -127,7 +127,7 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 
 **Always ignored.** bstack is a personal tool, so it keeps its files out of git. `/bstack:init` and each session start add them to `.git/info/exclude`. That file is local to you. `.gitignore` and the team repository do not change. Run `bstack-learn ignore` to do it by hand. If git already tracks one of these files, run `git rm --cached <path>` once. It uses `CLAUDE.local.md`, so the team's `CLAUDE.md` stays untouched.
 
-**Safety.** Hooks do nothing until `/bstack:init` creates `.bstack/config.json`. Hooks fail open: an error never blocks you. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:learn` by hand.
+**Safety.** Hooks do nothing until `/bstack:init` creates `.bstack/config.json`. Hooks fail open: an error never blocks you. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:reflect` by hand.
 
 ## Lint checks (rules that cannot be ignored)
 

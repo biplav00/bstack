@@ -60,4 +60,4 @@ End with these lines:
 - The count of each severity.
 - The verdict `ready` or `not ready`. Say `not ready` if any `high` exists.
 
-If the same problem appears in three or more places, tell the user to run `learn` so a lint rule or guard can stop it.
+If the same problem appears in three or more places, tell the user to run `reflect` so a lint rule or guard can stop it.

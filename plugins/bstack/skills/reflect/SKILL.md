@@ -1,11 +1,11 @@
 ---
-name: learn
-description: Turn captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use on /bstack:learn, when the user asks to review captured feedback, or at the end of a task that had corrections. Never in the middle of a task.
+name: reflect
+description: Turn captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use on /bstack:reflect, when the user asks to review captured feedback, or at the end of a task that had corrections. Never in the middle of a task.
 argument-hint: "[--session | list | review]"
 allowed-tools: Read Grep Glob Edit Write Bash(bstack-learn *) Bash(npx eslint *)
 ---
 
-# /bstack:learn
+# /bstack:reflect
 
 The loop: **capture** (hooks log signals) → **curate** (learn or ignore, and where) → **approve** (the user) → **apply** → **archive**. You do every step after capture.
 
@@ -74,7 +74,7 @@ If the learned rules file has more than 35 rules, add the curator's consolidatio
 
 End with one line that says what changed. Example: "1 lint rule, 1 convention added. 4 signals ignored." Do not commit unless the user asks.
 
-## Review (`/bstack:learn review`)
+## Review (`/bstack:reflect review`)
 1. Read the learned rules files (project and global, from `L where`), `.bstack/guards.json`, `.bstack/conventions.md`, and `.claude/playbooks/`.
 2. Find rules that say the same thing. Propose a merge.
 3. Find rules that conflict with each other or with conventions. Ask the user which is right.

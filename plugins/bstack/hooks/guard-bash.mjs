@@ -1,5 +1,5 @@
 // PreToolUse(Bash): deterministic rules that must not depend on the model remembering them.
-// Built-ins are below. /bstack:learn adds learned guards to .bstack/guards.json.
+// Built-ins are below. /bstack:reflect adds learned guards to .bstack/guards.json.
 import { customGuards, firstMatch, installed, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
 
 /** Blank out quoted text, so a commit message like "handle -n" is not read as a flag. */

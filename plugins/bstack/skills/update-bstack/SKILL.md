@@ -1,5 +1,5 @@
 ---
-name: update
+name: update-bstack
 description: Update bstack to the newest version. Runs the Claude Code plugin update commands and tells the user to restart.
 disable-model-invocation: true
 ---

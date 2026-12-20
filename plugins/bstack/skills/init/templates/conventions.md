@@ -2,7 +2,7 @@
 
 Read this file before you write or change tests. It describes how this project works. If this file and a bstack default skill disagree, this file wins.
 
-Keep this file under 150 lines. Run `/bstack:learn review` to clean it.
+Keep this file under 150 lines. Run `/bstack:reflect review` to clean it.
 
 ## Project
 
@@ -49,4 +49,4 @@ Keep this file under 150 lines. Run `/bstack:learn review` to clean it.
 
 ## Learned rules
 
-This file holds project facts (commands, folders, accounts, environments). Imperative rules that came from your corrections are in `.claude/rules/bstack-learned.md`. Lint rules are in the ESLint config. Guards are in `.bstack/guards.json`. `/bstack:learn` writes to all of them after you approve.
+This file holds project facts (commands, folders, accounts, environments). Imperative rules that came from your corrections are in `.claude/rules/bstack-learned.md`. Lint rules are in the ESLint config. Guards are in `.bstack/guards.json`. `/bstack:reflect` writes to all of them after you approve.

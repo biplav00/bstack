@@ -1,10 +1,10 @@
 // UserPromptSubmit: capture human feedback (corrections, explicit lessons) into the per-project inbox.
-// This is the capture half of the loop. /bstack:learn and /bstack:dream do the learning.
+// This is the capture half of the loop. /bstack:reflect and /bstack:dream do the learning.
 import { appendSignal, emit, enabled, isMain, paths, projectDir, readInput, truncate } from "./lib.mjs";
 
 const EXPLICIT = /^\s*(learn|remember|lesson|rule)\s*[:!]\s*/i;
 
-// Anchored near the start of the prompt to keep false positives low. /bstack:learn also scans the conversation.
+// Anchored near the start of the prompt to keep false positives low. /bstack:reflect also scans the conversation.
 const CORRECTION = [
   /^\s*(no|nope)\b(?!\s+(problem|worries|rush|need|hurry|issue|thanks))/i,
   /^\s*(wrong|stop|undo|revert)\b/i,
@@ -28,7 +28,7 @@ export function classify(prompt) {
 export function contextFor(hit, id) {
   const lintFirst = "First ask: can an ESLint rule, a guard, or a helper catch this mistake? A check is better than a prose rule.";
   if (hit.kind === "lesson")
-    return `[bstack] The user flagged a durable lesson (signal ${id}). Acknowledge it in one line and apply it now. /bstack:learn will make it permanent after approval. ${lintFirst}`;
+    return `[bstack] The user flagged a durable lesson (signal ${id}). Acknowledge it in one line and apply it now. /bstack:reflect will make it permanent after approval. ${lintFirst}`;
   if (hit.strength === "weak")
     return `[bstack] This prompt states a preference (signal ${id}). Follow it. If it corrects something you already did, fix that too. Do not apologize for a mistake you did not make.`;
   return `[bstack] This prompt looks like a correction (signal ${id}). Work out what you got wrong and what would have prevented it, then fix it. Do not argue. ${lintFirst}`;

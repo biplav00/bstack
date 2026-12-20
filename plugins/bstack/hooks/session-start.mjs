@@ -15,7 +15,7 @@ export function buildContext(p) {
     const n = (k) => inbox.filter((e) => e.kind === k).length;
     lines.push(
       `Pending feedback: ${inbox.length} signals (${n("lesson")} lessons, ${n("correction")} corrections, ${n("tool_failure")} tool failures; ` +
-        `oldest ${String(inbox[0].ts).slice(0, 10)}). When the current task is done, suggest /bstack:learn. Do not interrupt the work for it.`,
+        `oldest ${String(inbox[0].ts).slice(0, 10)}). When the current task is done, suggest /bstack:reflect. Do not interrupt the work for it.`,
     );
   }
   const books = listPlaybooks(p.playbooks).slice(0, MAX_PLAYBOOKS);

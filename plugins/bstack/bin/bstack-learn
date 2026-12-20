@@ -51,8 +51,8 @@ const [cmd, sub] = pos;
 
 const RULES_HEADER = `# bstack learned rules
 
-Made by /bstack:learn from real feedback in this project. Claude Code loads this file in every session.
-Budget: about 40 rules. Past that, /bstack:learn review merges or removes old rules.
+Made by /bstack:reflect from real feedback in this project. Claude Code loads this file in every session.
+Budget: about 40 rules. Past that, /bstack:reflect review merges or removes old rules.
 Format: \`- <imperative rule>. <why, if not obvious> <!-- learned YYYY-MM-DD · signals: <ids> · source: correction|lesson|dream -->\`
 
 ## Rules
@@ -60,7 +60,7 @@ Format: \`- <imperative rule>. <why, if not obvious> <!-- learned YYYY-MM-DD · 
 
 const GLOBAL_RULES_HEADER = `# Learned rules (global)
 
-Rules from real feedback that apply in every project. /bstack:learn adds a rule here when the user picks the global scope.
+Rules from real feedback that apply in every project. /bstack:reflect adds a rule here when the user picks the global scope.
 Budget: about 40 rules. Past that, merge rules or retire stale ones.
 Format: \`- <imperative rule>. <why, if not obvious> <!-- learned YYYY-MM-DD · signals: <ids> · source: correction|lesson|dream -->\`
 
