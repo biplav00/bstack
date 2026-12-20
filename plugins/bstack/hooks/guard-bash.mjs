@@ -29,7 +29,10 @@ if (isMain(import.meta.url)) {
     const input = await readInput();
     const project = projectDir(input);
     if (!installed(project)) process.exit(0);
-    const hit = check(input?.tool_input?.command ?? "", paths(project));
+    const command = input?.tool_input?.command;
+    // No input (stdin timed out or was garbled): the guard can't check, so ask rather than allow.
+    if (typeof command !== "string") preToolDecision("ask", "[bstack guard] Could not read this command, so it was not checked. Confirm first.");
+    const hit = check(command, paths(project));
     if (hit) preToolDecision(hit.decision, `[bstack guard] ${hit.reason}`);
   } catch {}
   process.exit(0);

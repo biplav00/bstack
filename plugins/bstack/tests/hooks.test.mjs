@@ -221,6 +221,14 @@ test("guard-bash: learned guards from guards.json apply, bad entries are skipped
   assert.equal(ok.stdout, "");
 });
 
+test("guards ask when they cannot read their input", () => {
+  const sb = sandbox();
+  for (const h of ["guard-bash", "guard-files"]) {
+    const r = spawnSync("node", [hook(h)], { input: "not json", env: sb.env, encoding: "utf8" });
+    assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, "ask", h);
+  }
+});
+
 test("guard-bash: does nothing in a project without bstack", () => {
   const sb = sandbox({ initialized: false });
   const r = run(hook("guard-bash"), { tool_input: { command: "git commit --no-verify" }, cwd: sb.project }, sb.env);

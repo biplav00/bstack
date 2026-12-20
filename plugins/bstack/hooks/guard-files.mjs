@@ -43,7 +43,9 @@ if (isMain(import.meta.url)) {
     const input = await readInput();
     const project = projectDir(input);
     if (!installed(project)) process.exit(0);
-    const f = input?.tool_input?.file_path ?? input?.tool_input?.notebook_path ?? "";
+    const f = input?.tool_input?.file_path ?? input?.tool_input?.notebook_path;
+    // No input (stdin timed out or was garbled): the guard can't check, so ask rather than allow.
+    if (typeof f !== "string") preToolDecision("ask", "[bstack guard] Could not read this edit, so it was not checked. Confirm first.");
     const hit = f && (check(f, paths(project)) || checkContent(f, newText(input.tool_input)));
     if (hit) preToolDecision(hit.decision, `[bstack guard] ${hit.reason}`);
   } catch {}
