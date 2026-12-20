@@ -75,7 +75,21 @@ Rules:
 - Each test passes alone, in any order, and in parallel.
 - A test must not need a clean database. It must create what it needs.
 - Shared state (a logged-in user, a seeded record) is read-only. If a test changes it, make a new copy.
-- Run counts: 3 passing runs to call a test done. 10 runs (5 on a mobile device) to reproduce a flaky test.
+
+## 6a. Run counts
+
+Other skills link here. Do not copy these numbers into them.
+
+| Goal | Runs |
+|---|---|
+| Call a new or changed test done | 3 in a row, all pass |
+| Reproduce a flaky test | 10 (5 on a mobile device). Record the failure rate: failed runs ÷ runs |
+| Prove a flaky fix | 3 ÷ failure rate, rounded up, all pass. Example: 3 of 10 failed → 10 runs. 1 of 10 failed → 30 runs |
+
+- Why: 3 green runs do not prove a fix. If a test fails 1 run in 10 and the fix did nothing, 3 runs still all pass 73% of the time. 3 ÷ rate runs bring that under 5%.
+- If the reproduction found no failure, you cannot prove a fix with runs. Say so, and do not claim the test is fixed.
+- If the runs cost too much (for example 30 runs on a device), run what you can and report the confidence: "20 of 20 passed; a 1-in-10 failure would still pass 20 runs 12% of the time."
+- Playwright: `--repeat-each=N`. Jest or Detox: a shell loop.
 
 ## 7. Failure must be clear
 
@@ -91,7 +105,7 @@ Check each item before you finish:
 - [ ] The name describes a behavior and a condition.
 - [ ] One behavior, in Arrange, Act, Assert order.
 - [ ] The test makes and cleans its own data.
-- [ ] The test passes alone and in parallel, 3 times in a row.
+- [ ] The test passes alone and in parallel, for the run count in section 6a.
 - [ ] No fixed waits, no `.only`, no `.skip` without a ticket, no logs.
 - [ ] No hard-coded URLs, secrets, or IDs.
 - [ ] The assertion is specific and checks the user-visible result.

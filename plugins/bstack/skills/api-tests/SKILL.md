@@ -47,6 +47,6 @@ test('GET /users/:id returns the user', async ({ request }) => {
 
 ## Done
 
-- Tests pass 3 times in a row.
+- Tests pass for the run count in `test-structure` (section 6a).
 - Success and error cases are both covered.
 - Report any difference between the spec and the real API as a bug.

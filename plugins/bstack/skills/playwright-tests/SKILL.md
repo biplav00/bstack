@@ -41,13 +41,13 @@ Use this order. Stop at the first one that works:
 
 Use `repro-first` for the runs and the evidence. The Playwright steps:
 
-1. Run the test 10 times: `npx playwright test <file> --repeat-each=10`.
+1. Run the test the "reproduce" number of times from `test-structure` (section 6a): `npx playwright test <file> --repeat-each=10`.
 2. Open the trace: `npx playwright show-trace`.
 3. Find the root cause: bad locator, missing wait, shared data, or an app bug.
 4. Fix the cause. Do not add retries to hide it.
 
 ## Done
 
-- Tests pass 3 times in a row.
+- Tests pass for the run count in `test-structure` (section 6a).
 - No `waitForTimeout`. No `.only`. No `console.log`.
 - Report the run command.
