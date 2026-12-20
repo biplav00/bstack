@@ -37,9 +37,12 @@ export function score(c, route) {
   return missing.length ? { pass: false, why: `missing skill ${missing.join(", ")}` } : { pass: true, why: "" };
 }
 
-function ask(prompt, model) {
+const ask = (prompt, model) => runClaude(`/bstack:biplav-mode ${prompt}${ASK}`, model);
+
+/** Run headless Claude with the plugin loaded, no edit tools, in an empty temp folder. */
+export function runClaude(fullPrompt, model) {
   const cwd = mkdtempSync(join(tmpdir(), "bstack-eval-"));
-  const args = ["-p", `/bstack:biplav-mode ${prompt}${ASK}`, "--plugin-dir", plugin, "--disallowedTools", "Bash", "Write", "Edit", "NotebookEdit"];
+  const args = ["-p", fullPrompt, "--plugin-dir", plugin, "--disallowedTools", "Bash", "Write", "Edit", "NotebookEdit"];
   if (model) args.push("--model", model);
   return new Promise((done) => {
     const p = spawn("claude", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });

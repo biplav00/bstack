@@ -522,6 +522,19 @@ test("route eval: parses the route line and scores it", () => {
   assert.equal(ev.score({ playbook: "fallback", skills: [] }, { playbook: "fallback", skills: [] }).pass, true);
 });
 
+test("output eval: cases name real skills, regexes compile, and scoring finds misses", async () => {
+  const out = await import("../../../evals/outputs.mjs");
+  const cases = ev.loadCases(join(repo, "evals", "outputs.jsonl"));
+  assert.ok(cases.length >= 3);
+  for (const c of cases) {
+    assert.ok(skills.includes(c.skill), `unknown skill ${c.skill}`);
+    for (const re of c.must) new RegExp(re, "i");
+  }
+  const c = { must: ["\\b17\\b", "empty"] };
+  assert.deepEqual(out.scoreOutput(c, "| TC1 | age 17 | error |\n| TC2 | empty age |"), { pass: true, missing: [] });
+  assert.deepEqual(out.scoreOutput(c, "| TC1 | age 170 |").missing, ["\\b17\\b", "empty"]);
+});
+
 test("learn asks project or global for learned rules, and the curator suggests a scope", () => {
   const learn = readFileSync(join(skillsDir, "reflect", "SKILL.md"), "utf8");
   assert.match(learn, /\| # \| Learn \| Kind \| Scope \| Where \| Signals \|/, "approval table needs a Scope column");
