@@ -114,6 +114,16 @@ test("capture-feedback: bad input fails open", () => {
   assert.equal(r.stdout, "");
 });
 
+test("capture-feedback: exits when stdin never closes", async () => {
+  const sb = sandbox();
+  const { spawn } = await import("node:child_process");
+  const child = spawn("node", [hook("capture-feedback")], { env: sb.env, stdio: ["pipe", "ignore", "ignore"] });
+  const start = Date.now();
+  const code = await new Promise((res) => child.on("exit", res)); // stdin is left open on purpose
+  assert.equal(code, 0);
+  assert.ok(Date.now() - start < 5000);
+});
+
 // ---------- capture-failure ----------
 const { shouldLog } = await import("../hooks/capture-failure.mjs");
 
