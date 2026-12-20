@@ -54,6 +54,7 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 | `/bstack:playwright-tests` | Web tests (Playwright, TypeScript) |
 | `/bstack:detox-tests` | Mobile tests (Detox, React Native) |
 | `/bstack:api-tests` | API tests |
+| `/bstack:test-impact` | Which tests cover a change, what to run, and what has no test |
 
 ### Normal workflow
 1. New feature: `test-cases` → you approve the table → tests for the cases that you chose.

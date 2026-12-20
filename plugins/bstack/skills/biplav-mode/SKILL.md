@@ -48,6 +48,8 @@ If a fact is missing and you cannot find it in the repository, ask. Put all open
 | Automate: mobile app (React Native) | `detox-tests` |
 | Automate: API (REST or GraphQL) | `api-tests` |
 | Web flow that also calls an API | `playwright-tests`, then `api-tests` for the API checks |
+| What to test or run for a PR, diff, or release (regression scope) | `test-impact` |
+| Accessibility checks in web tests | `playwright-tests` (its Accessibility section) |
 
 Always read `test-structure` before you write or review automated tests.
 
@@ -62,14 +64,16 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
 | Playbook | When |
 |---|---|
 | `playbooks/new-feature.md` | A new feature, a ticket, "what should I test", or tests for a page, flow, or endpoint that has none yet |
-| `playbooks/flaky-test.md` | A test is flaky or fails |
+| `playbooks/flaky-test.md` | A test is flaky or fails on this computer |
+| `playbooks/ci-failure.md` | A test fails in CI but passes locally, or a CI run failed |
+| `playbooks/visual-diff.md` | A screenshot test fails, or baselines need an update |
 | `playbooks/bug-found.md` | A bug was found, or notes need to become a bug report |
 | `playbooks/review-handoff.md` | "Review these tests", or tests are ready to hand over |
 
 - Copy the playbook's steps into your todo list word for word. Do not skip or merge steps.
 - If a project playbook in `.claude/playbooks/` also matches, it adds to or overrides the built-in one. The project playbook wins.
 - If no playbook fits (for example a test plan or an exploratory session), use the skill from Step 2 and the general rules below. Then verify (Step 4).
-- If no skill fits either (for example a load test, an accessibility audit, or CI setup for tests), do not force a skill:
+- If no skill fits either (for example a load test, a full manual accessibility audit with a screen reader, or CI setup for tests), do not force a skill:
   1. Say so in one line, and name the closest skill.
   2. Write a short playbook for this task: numbered steps, each with a "done when" condition, and the verify step last.
   3. STOP. Wait for the user to approve it. Then run it like a built-in playbook.

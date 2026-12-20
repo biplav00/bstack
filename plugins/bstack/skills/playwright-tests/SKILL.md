@@ -37,6 +37,24 @@ Use this order. Stop at the first one that works:
 - Put steps in `test.step` when a test is long.
 - Do not use `if` statements in a test body.
 
+## Accessibility
+
+Add an automated check when the user asks for accessibility tests, or the project already uses `@axe-core/playwright`. It finds common problems (contrast, missing labels, wrong roles), not all of them. It does not replace a manual audit: say so in the report.
+
+```ts
+import AxeBuilder from '@axe-core/playwright';
+
+test('checkout page has no WCAG A or AA violations', async ({ page }) => {
+  await page.goto('/checkout');
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(violations).toEqual([]);
+});
+```
+
+- One check for each page or state (an open dialog, an error state), not one for each test.
+- If the package is not installed, ask before you add it.
+- If a violation is a known issue, exclude only that rule with `.disableRules(['<id>'])` and a ticket link in a comment. Never exclude everything.
+
 ## Flaky tests
 
 Use `repro-first` for the runs and the evidence. The Playwright steps:

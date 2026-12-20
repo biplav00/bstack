@@ -1,5 +1,5 @@
 ---
-when: a test is flaky or fails
+when: a test is flaky or fails on this computer (for a failure only in CI, use ci-failure)
 ---
 
 # flaky-test
