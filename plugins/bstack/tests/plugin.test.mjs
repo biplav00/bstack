@@ -123,6 +123,34 @@ test("docs mention only real /bstack: commands", () => {
   }
 });
 
+test("router guide covers every playbook, routed skill, and style rule", () => {
+  const guide = readFileSync(join(repo, "docs", "biplav-mode.md"), "utf8");
+  const router = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
+  for (const [, b] of router.matchAll(/playbooks\/([a-z-]+)\.md/g)) assert.ok(guide.includes(`\n### ${b}\n`), `guide misses playbook ${b}`);
+  const table = router.slice(router.indexOf("## Step 2"), router.indexOf("## Step 3"));
+  for (const [, s] of table.matchAll(/`([a-z-]+)`/g)) assert.ok(guide.includes(`\`${s}\``), `guide misses skill ${s}`);
+  for (const [, r] of router.matchAll(/^\d+\. \*\*(.+?)\.\*\*/gm)) assert.ok(guide.includes(`| ${r} |`), `guide misses style rule ${r}`);
+  const report = router.match(/```\n(\*\*Playbook:[\s\S]*?)```/)[1];
+  assert.ok(guide.includes(report), "guide report format differs from the router");
+});
+
+test("docs: commands and links are real, and the examples use every playbook", () => {
+  const dir = join(repo, "docs", "examples");
+  const examples = readdirSync(dir).map((f) => join(dir, f));
+  for (const f of [join(repo, "docs", "biplav-mode.md"), ...examples]) {
+    const text = readFileSync(f, "utf8");
+    // The guide names the two pre-0.11.0 commands in its troubleshooting table.
+    for (const [, c] of text.matchAll(/\/bstack:([a-z-]+)/g)) assert.ok(skills.includes(c) || ["learn", "update"].includes(c), `${f}: missing command ${c}`);
+    const anchors = [...text.matchAll(/^#+ (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-"));
+    for (const [, link] of text.matchAll(/\]\(([^)]+)\)/g)) {
+      if (link.startsWith("#")) assert.ok(anchors.includes(link.slice(1)), `${f}: broken link ${link}`);
+      else if (!link.startsWith("http")) assert.ok(existsSync(join(dirname(f), link.split("#")[0])), `${f}: broken link ${link}`);
+    }
+  }
+  const all = examples.map((f) => readFileSync(f, "utf8")).join("\n");
+  for (const b of readdirSync(join(skillsDir, "biplav-mode", "playbooks"))) assert.ok(all.includes(`\`${b.replace(/\.md$/, "")}\``), `no example uses ${b}`);
+});
+
 test("manifests agree: versions, names, and license", () => {
   const plugin = JSON.parse(readFileSync(join(root, ".claude-plugin", "plugin.json"), "utf8"));
   const market = JSON.parse(readFileSync(join(repo, ".claude-plugin", "marketplace.json"), "utf8"));

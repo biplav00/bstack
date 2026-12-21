@@ -61,6 +61,8 @@ It detects your test setup (Playwright, Detox, folders, existing style), asks a 
 
 `biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, CI failure, visual diff, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
 
+Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty project and from the middle of a running one: [web](docs/examples/web-playwright.md), [mobile](docs/examples/mobile-detox.md), [API](docs/examples/api.md).
+
 ## Skills
 
 | Skill | Use |
