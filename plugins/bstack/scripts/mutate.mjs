@@ -20,7 +20,7 @@ export const OPERATORS = [
   { id: "status-ok", re: /\b(200|201|204)\b/g, to: "500" },
 ];
 
-export const TEST_FILE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs|cjs)$/;
+export const TEST_FILE = /\.(spec|e2e|test|cy)\.(ts|tsx|js|jsx|mjs|cjs)$/;
 const SKIP_DIRS = new Set([".git", "node_modules", "test-results", "playwright-report", "coverage"]);
 // Native and framework build caches: often gigabytes, and unit tests never read them.
 const SKIP_COPY = new Set(["Pods", "DerivedData", ".gradle", ".next", ".turbo", ".expo"]);

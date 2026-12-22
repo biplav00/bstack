@@ -525,6 +525,7 @@ test("mutate: block-comment lines are skipped, and each status code operator fir
   const found = mut.findMutants(src);
   assert.deepEqual(found.map((m) => `${m.line}:${m.from}`), ["4:200", "5:201", "5:204"]);
   assert.ok(found.every((m) => m.op === "status-ok" && m.to === "500"));
+  assert.ok(["a.spec.ts", "a.cy.ts", "b.cy.js"].every((f) => mut.TEST_FILE.test(f)), "test files are never mutated");
   assert.equal(mut.applyMutant(src, found[2]).split("\n")[4], "const c = 201, d = 500, e = 404;");
 });
 

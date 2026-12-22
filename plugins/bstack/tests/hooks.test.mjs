@@ -270,6 +270,8 @@ test("router pause rules that say a guard asks are backed by a real guard", () =
 test("guard-files: denies .only in test files, allows it elsewhere", () => {
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "test.only('x', async () => {})")?.decision, "deny");
   assert.equal(files.checkContent("/app/e2e/a.e2e.ts", "describe.only('x', () => {})")?.decision, "deny");
+  assert.equal(files.checkContent("/app/cypress/e2e/a.cy.ts", "it.only('x', () => {})")?.decision, "deny");
+  assert.equal(files.checkContent("/app/cypress/e2e/a.cy.js", "it.skip('x', () => {})")?.decision, "ask");
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "test('x', async () => {})"), null);
   assert.equal(files.checkContent("/app/src/util.ts", "const only = 1; foo.only(2)"), null);
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "await expect(x).toBeVisible(); // not only"), null);
@@ -575,9 +577,9 @@ test("lint hook: exit 0 when lint passes, for non-test files, and without an ESL
   assert.equal(spawnSync("bash", [lintHook], { input: "not json", encoding: "utf8" }).status, 0);
 });
 
-test("lint hook: also lints .tsx, .jsx, and .mjs test files", () => {
+test("lint hook: also lints .tsx, .jsx, .mjs, and Cypress .cy test files", () => {
   const dir = lintProject(1, "boom");
-  for (const f of ["tests/b.test.tsx", "tests/c.spec.jsx", "tests/d.test.mjs"]) {
+  for (const f of ["tests/b.test.tsx", "tests/c.spec.jsx", "tests/d.test.mjs", "cypress/e2e/e.cy.ts", "cypress/e2e/f.cy.js"]) {
     put(dir, f, "test('x')");
     assert.equal(runLint(join(dir, f)).status, 2, f);
   }
