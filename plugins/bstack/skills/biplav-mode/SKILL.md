@@ -32,7 +32,23 @@ Find out three facts:
 2. **Target**: web app, mobile app (React Native), or API.
 3. **Scope**: one flow, one endpoint, or a full suite.
 
-If a fact is missing and you cannot find it in the repository, ask. Put all open questions in one message.
+**Clear request.** The request itself gives all three facts, or names a file, endpoint, or ticket that settles them. Go to Step 2. Do not restate the request.
+
+**Vague request.** A fact is missing, or the words fit more than one task. Do not ask yet:
+
+1. Look for the answer in the conversation, `.bstack/conventions.md`, the git diff, and the test files.
+2. If you can now name one likely task, show this brief and continue. Do not wait for a reply.
+
+   ```
+   **Understood as:** <the task in one sentence, with real file or feature names>
+   **Assumed:** <each fact the user did not say>
+   **Done when:** <a result you can check>
+   ```
+3. If two tasks are equally likely, or a wrong guess is costly, ask. Put all questions in one message, with a suggested answer for each.
+
+A wrong guess is costly when it sets a requirement (what the product must do), picks an environment to run against, or leads to anything in "Pause and ask".
+
+The brief never adds scope. Everything the user did not say goes under **Assumed**. If the user corrects the brief, follow the correction.
 
 ## Step 2: Pick the skill
 

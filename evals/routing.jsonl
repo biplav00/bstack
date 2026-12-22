@@ -1,8 +1,8 @@
 {"prompt": "write test cases for the checkout coupon ticket", "playbook": "new-feature", "skills": ["test-cases"]}
 {"prompt": "what should I test for the password reset feature?", "playbook": "new-feature", "skills": ["test-cases"]}
-{"prompt": "write Playwright tests for the login page", "playbook": "new-feature", "skills": ["playwright-tests"]}
-{"prompt": "test the POST /orders endpoint", "playbook": "new-feature", "skills": ["api-tests"]}
-{"prompt": "fix the flaky Detox test in e2e/checkout.e2e.ts", "playbook": "flaky-test", "skills": ["repro-first"]}
+{"prompt": "write Playwright tests for the login page", "playbook": "new-feature", "skills": ["playwright-tests"], "brief": false}
+{"prompt": "test the POST /orders endpoint", "playbook": "new-feature", "skills": ["api-tests"], "brief": false}
+{"prompt": "fix the flaky Detox test in e2e/checkout.e2e.ts", "playbook": "flaky-test", "skills": ["repro-first"], "brief": false}
 {"prompt": "the login test started failing on CI since yesterday but passes on my machine", "playbook": "ci-failure", "skills": ["repro-first"]}
 {"prompt": "write a bug report from these notes: cart total is wrong after removing a coupon", "playbook": "bug-found", "skills": ["bug-report"]}
 {"prompt": "review these Playwright tests before I hand them over", "playbook": "review-handoff", "skills": ["review-tests"]}
@@ -13,3 +13,8 @@
 {"prompt": "the checkout screenshot test fails after the header redesign", "playbook": "visual-diff", "skills": []}
 {"prompt": "what tests should I run for this PR that changes the cart total code?", "playbook": "none", "skills": ["test-impact"]}
 {"prompt": "add an automated accessibility check to the existing signup page tests", "playbook": "none", "skills": ["playwright-tests"]}
+{"prompt": "login test not working fix it", "playbook": "flaky-test", "skills": ["repro-first"], "brief": true}
+{"prompt": "ci is red again", "playbook": "ci-failure", "skills": ["repro-first"], "brief": true}
+{"prompt": "test the checkout", "playbook": "new-feature", "skills": ["test-cases"], "brief": true}
+{"prompt": "coupon thing is broken, total looks wrong", "playbook": "bug-found", "skills": ["bug-report"], "brief": true}
+{"prompt": "are my tests ok", "playbook": "review-handoff", "skills": ["review-tests"], "brief": true}

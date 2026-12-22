@@ -50,7 +50,15 @@ The router needs three facts:
 | **Target** | web, mobile (React Native), or API | "the login page", "POST /orders" |
 | **Scope** | one flow, one endpoint, or a full suite | "only the coupon field" |
 
-It looks in the repository for a missing fact. If it cannot find it, it asks you, with all questions in one message.
+You do not have to write a perfect request. If a fact is missing, the router looks in the conversation and the repository first. Then it shows how it understood you, and continues:
+
+```
+**Understood as:** find out why tests/login/login.spec.ts fails, then fix the test
+**Assumed:** the web app, run locally, no product code changes
+**Done when:** the cause is known and the test passes 3 runs in a row
+```
+
+Read the **Assumed** line. If it is wrong, say so, and the router follows your correction. It asks first when two tasks are equally likely, or when a wrong guess is costly, for example a product rule or the environment. A clear request gets no brief.
 
 | Less useful | Better |
 |---|---|
@@ -67,7 +75,9 @@ Paste the ticket text, the error, or the PR number into the request. It saves a 
 flowchart TD
     A["/bstack:biplav-mode your task"] --> B["Step 0: read the project setup"]
     B --> C["Step 1: find the job, target, and scope"]
-    C -->|a fact is missing| Q["Ask you, in one message"]
+    C -->|vague, but one likely task| U["Show the brief and continue"]
+    U --> D
+    C -->|unclear, or a wrong guess is costly| Q["Ask you, in one message"]
     Q --> C
     C --> D["Step 2: pick the skill"]
     D --> E{"Step 3: does a playbook match?"}
@@ -84,7 +94,7 @@ flowchart TD
 | Step | What it does |
 |---|---|
 | 0. Project setup | Reads `.bstack/conventions.md`, your learned rules, and your project playbooks. These win over the bstack defaults |
-| 1. Read the task | Finds the job, the target, and the scope |
+| 1. Read the task | Finds the job, the target, and the scope. For a vague request, shows a short brief or asks |
 | 2. Pick the skill | Uses the table in [Which skill it picks](#which-skill-it-picks) |
 | 3. Run the playbook | Copies the steps into the todo list word for word, and does not skip or merge them |
 | 4. Verify | Runs the tests, runs the review gate, and saves the evidence |

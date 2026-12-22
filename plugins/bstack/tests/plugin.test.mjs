@@ -540,13 +540,18 @@ test("route eval: cases name only real playbooks and skills, and cover every pla
 
 test("route eval: parses the route line and scores it", () => {
   const r = ev.parseRoute("Run /bstack:init first.\nPLAYBOOK: `flaky-test` | SKILLS: `repro-first`, bstack:detox-tests, **bug-report**");
-  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "detox-tests", "bug-report"] });
+  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "detox-tests", "bug-report"], brief: null });
   assert.equal(ev.parseRoute("I would use repro-first."), null);
   const c = { playbook: "flaky-test", skills: ["repro-first"] };
   assert.equal(ev.score(c, r).pass, true);
   assert.equal(ev.score(c, { playbook: "bug-found", skills: ["repro-first"] }).pass, false);
   assert.equal(ev.score(c, { playbook: "flaky-test", skills: ["bug-report"] }).pass, false);
   assert.equal(ev.score(c, null).pass, false);
+  const vague = ev.parseRoute("PLAYBOOK: flaky-test | SKILLS: repro-first | BRIEF: yes");
+  assert.deepEqual(vague, { playbook: "flaky-test", skills: ["repro-first"], brief: true });
+  assert.equal(ev.score({ ...c, brief: true }, vague).pass, true);
+  assert.equal(ev.score({ ...c, brief: false }, vague).pass, false);
+  assert.equal(ev.score({ ...c, brief: true }, r).pass, false);
   assert.equal(ev.score({ playbook: "fallback", skills: [] }, { playbook: "fallback", skills: [] }).pass, true);
 });
 

@@ -15,24 +15,26 @@ const books = readdirSync(join(plugin, "skills", "biplav-mode", "playbooks")).fi
 // The eval asks only for the routing decision, so no work is done and no files are touched.
 const ASK = `\n\nEVAL MODE: Only route this task. Do not do the work, do not ask questions, do not read files.
 Reply with exactly one line:
-PLAYBOOK: <${books.join(" | ")} | none | fallback> | SKILLS: <bstack skills you would use, comma-separated, in order>
-Use "none" when a skill fits but no playbook does. Use "fallback" when no bstack skill fits.`;
+PLAYBOOK: <${books.join(" | ")} | none | fallback> | SKILLS: <bstack skills you would use, comma-separated, in order> | BRIEF: <yes | no>
+Use "none" when a skill fits but no playbook does. Use "fallback" when no bstack skill fits.
+BRIEF is "yes" when Step 1 calls this a vague request, and "no" when it is a clear request.`;
 
 export const loadCases = (file = join(here, "routing.jsonl")) =>
   readFileSync(file, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l));
 
 /** Find the route line anywhere in a reply. Returns null when the reply has none. */
 export function parseRoute(text) {
-  const m = String(text).match(/PLAYBOOK:\s*`?([a-z-]+)`?\s*\|\s*SKILLS:\s*(.*)/i);
+  const m = String(text).match(/PLAYBOOK:\s*`?([a-z-]+)`?\s*\|\s*SKILLS:\s*([^|\n]*)(?:\|\s*BRIEF:\s*[`*]*(yes|no))?/i);
   if (!m) return null;
   const skills = m[2].split(",").map((s) => s.trim().replace(/[`*]/g, "").replace(/^\/?bstack:/, "")).filter(Boolean);
-  return { playbook: m[1].toLowerCase(), skills };
+  return { playbook: m[1].toLowerCase(), skills, brief: m[3] ? m[3].toLowerCase() === "yes" : null };
 }
 
-/** Pass when the playbook matches and every expected skill was named. */
+/** Pass when the playbook matches, every expected skill was named, and `brief` matches if the case sets it. */
 export function score(c, route) {
   if (!route) return { pass: false, why: "no PLAYBOOK line" };
   if (route.playbook !== c.playbook) return { pass: false, why: `playbook ${route.playbook}, want ${c.playbook}` };
+  if ("brief" in c && route.brief !== c.brief) return { pass: false, why: `brief ${route.brief}, want ${c.brief}` };
   const missing = c.skills.filter((s) => !route.skills.includes(s));
   return missing.length ? { pass: false, why: `missing skill ${missing.join(", ")}` } : { pass: true, why: "" };
 }
