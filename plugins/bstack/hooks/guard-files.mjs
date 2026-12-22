@@ -3,7 +3,7 @@
 import { basename } from "node:path";
 import { customGuards, firstMatch, installed, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
 
-const TEST_FILE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs)$/;
+const TEST_FILE = /\.(spec|e2e|test|cy)\.(ts|tsx|js|jsx|mjs)$/;
 const FOCUSED = /\b(test|it|describe)\.only\s*\(/;
 const SKIPPED = /\b(test|it|describe)\.(skip|fixme)\s*\(|\bx(it|describe)\s*\(/;
 

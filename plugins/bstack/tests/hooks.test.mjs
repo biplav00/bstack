@@ -270,6 +270,8 @@ test("router pause rules that say a guard asks are backed by a real guard", () =
 test("guard-files: denies .only in test files, allows it elsewhere", () => {
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "test.only('x', async () => {})")?.decision, "deny");
   assert.equal(files.checkContent("/app/e2e/a.e2e.ts", "describe.only('x', () => {})")?.decision, "deny");
+  assert.equal(files.checkContent("/app/cypress/e2e/a.cy.ts", "it.only('x', () => {})")?.decision, "deny");
+  assert.equal(files.checkContent("/app/cypress/e2e/a.cy.js", "it.skip('x', () => {})")?.decision, "ask");
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "test('x', async () => {})"), null);
   assert.equal(files.checkContent("/app/src/util.ts", "const only = 1; foo.only(2)"), null);
   assert.equal(files.checkContent("/app/tests/a.spec.ts", "await expect(x).toBeVisible(); // not only"), null);
@@ -350,6 +352,18 @@ test("bstack-learn: archive moves signals out of the inbox", () => {
   const bad = runCli(["archive", "nope", "--outcome", "ignored"], sb.env);
   assert.match(bad.stdout, /unknown ids: nope/);
   assert.equal(runCli(["archive", b.id], sb.env).status, 1);
+});
+
+test("bstack-learn: guards test proves a pattern on a past mistake and a normal use", () => {
+  const sb = sandbox();
+  const run = (pattern, ...rest) => runCli(["guards", "test", "--tool", "bash", "--pattern", pattern, ...rest], sb.env);
+  const both = ["--bad", "npm install x", "--good", "pnpm install x"];
+  assert.equal(run("^npm install", ...both).status, 0);
+  assert.match(run("^yarn", ...both).stderr, /misses the past mistake/);
+  assert.match(run("npm install", ...both).stderr, /blocks normal use/);
+  assert.match(run("(", ...both).stderr, /invalid regex/);
+  assert.equal(run("^npm install", "--bad", "npm install x").status, 1);
+  assert.equal(JSON.parse(runCli(["guards", "list"], sb.env).stdout).length, 0);
 });
 
 test("bstack-learn: guards add validates input and rejects duplicates", () => {
@@ -507,6 +521,25 @@ test("detect: an empty folder is unknown and not initialized; init is detected",
   assert.equal(after.bstack.claudeMd, true);
 });
 
+test("detect: recognises other frameworks and maps them to a target", () => {
+  const cases = [
+    [{ "package.json": '{"devDependencies":{"cypress":"13.0.0"}}', "cypress/e2e/login.cy.ts": "it('a')" }, "web", ["cypress"], 1],
+    [{ "cypress.json": "{}" }, "web", ["cypress"], 0],
+    [{ "wdio.conf.ts": "" }, "web", ["webdriverio"], 0],
+    [{ "wdio.android.conf.ts": "", "package.json": '{"devDependencies":{"@wdio/appium-service":"9.0.0"}}' }, "mobile", ["webdriverio", "appium"], 0],
+    [{ "package.json": '{"devDependencies":{"selenium-webdriver":"4.0.0"}}' }, "web", ["selenium"], 0],
+    [{ ".maestro/config.yaml": "", ".maestro/login.yaml": "" }, "mobile", ["maestro"], 1],
+    [{ "package.json": '{"devDependencies":{"supertest":"7.0.0","@playwright/test":"1.0.0"}}' }, "web+api", ["playwright", "supertest"], 0],
+    [{ "package.json": '{"devDependencies":{"jest":"29.0.0"}}', "src/a.test.js": "" }, "unknown", [], 1],
+  ];
+  for (const [files, target, frameworks, count] of cases) {
+    const dir = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+    for (const [file, text] of Object.entries(files)) put(dir, file, text);
+    const out = runDetect(dir);
+    assert.deepEqual([out.target, out.frameworks, out.tests.count], [target, frameworks, count]);
+  }
+});
+
 // ---------- lint-tests.sh ----------
 const lintHook = join(root, "hooks", "lint-tests.sh");
 const runLint = (file, env = process.env) =>
@@ -544,9 +577,9 @@ test("lint hook: exit 0 when lint passes, for non-test files, and without an ESL
   assert.equal(spawnSync("bash", [lintHook], { input: "not json", encoding: "utf8" }).status, 0);
 });
 
-test("lint hook: also lints .tsx, .jsx, and .mjs test files", () => {
+test("lint hook: also lints .tsx, .jsx, .mjs, and Cypress .cy test files", () => {
   const dir = lintProject(1, "boom");
-  for (const f of ["tests/b.test.tsx", "tests/c.spec.jsx", "tests/d.test.mjs"]) {
+  for (const f of ["tests/b.test.tsx", "tests/c.spec.jsx", "tests/d.test.mjs", "cypress/e2e/e.cy.ts", "cypress/e2e/f.cy.js"]) {
     put(dir, f, "test('x')");
     assert.equal(runLint(join(dir, f)).status, 2, f);
   }

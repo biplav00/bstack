@@ -11,7 +11,7 @@ const IGNORE = new Set([
 ]);
 const MAX_DEPTH = 5;
 const MAX_FILES = 20000;
-const TEST_RE = /\.(spec|e2e|test)\.(ts|tsx|js|jsx|mjs)$/;
+const TEST_RE = /\.(spec|e2e|test|cy)\.(ts|tsx|js|jsx|mjs)$|(^|\/)\.maestro\/(?!config\.ya?ml$).+\.ya?ml$/;
 
 const rel = (p) => relative(root, p).split('\\').join('/');
 const dirs = new Set();
@@ -28,7 +28,7 @@ function walk(dir, depth) {
   for (const e of entries) {
     const full = join(dir, e.name);
     if (e.isDirectory()) {
-      if (IGNORE.has(e.name) || e.name.startsWith('.')) continue;
+      if (IGNORE.has(e.name) || (e.name.startsWith('.') && e.name !== '.maestro')) continue;
       dirs.add(rel(full));
       walk(full, depth + 1);
     } else if (e.isFile()) {
@@ -58,6 +58,7 @@ const interesting = [
   '@playwright/test', 'playwright', 'detox', 'jest', 'eslint', 'eslint-plugin-playwright',
   'eslint-plugin-jest', '@typescript-eslint/parser', 'typescript', 'zod', 'ajv', 'react-native',
   'dotenv', '@faker-js/faker', 'supertest', 'axios',
+  'cypress', 'webdriverio', '@wdio/cli', 'appium', '@wdio/appium-service', 'selenium-webdriver',
 ];
 const deps = {};
 for (const d of interesting) if (allDeps[d]) deps[d] = allDeps[d];
@@ -80,6 +81,8 @@ const packageManager = files.includes('pnpm-lock.yaml')
 const configs = {
   playwright: find(/(^|\/)playwright\.config\.(ts|js|mjs|cjs)$/),
   detox: find(/(^|\/)(\.detoxrc(\.js|\.json|\.cjs)?|detox\.config\.(js|json|ts))$/),
+  cypress: find(/(^|\/)cypress\.(config\.(ts|js|mjs|cjs)|json)$/),
+  webdriverio: find(/(^|\/)wdio\.([\w-]+\.)*conf\.(ts|js|mjs|cjs)$/),
   eslint: find(/(^|\/)eslint\.config\.(js|mjs|cjs|ts)$/),
   eslintLegacy: find(/(^|\/)\.eslintrc(\.(js|cjs|json|yml|yaml))?$/),
 };
@@ -139,24 +142,34 @@ const nameStyle = {
       ? '.e2e'
       : testFiles.some((f) => /\.test\./.test(f))
         ? '.test'
-        : null,
+        : testFiles.some((f) => /\.cy\./.test(f))
+          ? '.cy'
+          : null,
   kebabFileNames:
     testFiles.length > 0 &&
     testFiles.every((f) => /^[a-z0-9.\-/_]+$/.test(f.split('/').pop())),
 };
 
+const appium = Boolean(deps.appium || deps['@wdio/appium-service']);
+const found = [
+  ['playwright', 'web', deps['@playwright/test'] || configs.playwright.length],
+  ['cypress', 'web', deps.cypress || configs.cypress.length],
+  // WebdriverIO drives browsers on its own, and mobile apps through Appium.
+  ['webdriverio', appium ? 'mobile' : 'web', deps.webdriverio || deps['@wdio/cli'] || configs.webdriverio.length],
+  ['selenium', 'web', deps['selenium-webdriver']],
+  ['detox', 'mobile', deps.detox || configs.detox.length],
+  ['appium', 'mobile', appium],
+  ['maestro', 'mobile', [...dirs].some((d) => /(^|\/)\.maestro$/.test(d))],
+  ['supertest', 'api', deps.supertest],
+].filter(([, , hit]) => hit);
+const frameworks = found.map(([name]) => name);
 const target =
-  deps['@playwright/test'] || configs.playwright.length
-    ? deps.detox || configs.detox.length
-      ? 'web+mobile'
-      : 'web'
-    : deps.detox || configs.detox.length
-      ? 'mobile'
-      : 'unknown';
+  ['web', 'mobile', 'api'].filter((t) => found.some(([, kind]) => kind === t)).join('+') || 'unknown';
 
 const out = {
   root,
   target,
+  frameworks,
   packageManager,
   deps,
   scripts,

@@ -8,6 +8,8 @@
 //   bstack-learn digest [--days 14] [--max-sessions 20] [--exclude <session>]
 //   bstack-learn guards list
 //   bstack-learn guards add --tool bash|file --pattern <regex> --decision deny|ask --reason "..."
+//   bstack-learn guards test --tool bash|file --pattern <regex> --bad <past mistake> --good <normal use>
+//                                                      proves a guard before you add it: matches bad, not good
 //   bstack-learn rules init [--global]                 create the learned-rules file with its header; prints path
 //                                                      --global: ~/.claude/rules/learned.md, loaded in every project
 //   bstack-learn report save < report.md               save a dream report (first line: `status: pending`)
@@ -173,7 +175,22 @@ switch (cmd) {
       console.log(JSON.stringify(readJson(p.guards, []), null, 2));
       break;
     }
-    if (sub !== "add") die("usage: guards list | guards add --tool bash|file --pattern <re> --decision deny|ask --reason r");
+    if (sub === "test") {
+      const { tool, pattern, bad, good } = opts;
+      if (!["bash", "file"].includes(tool)) die("--tool must be bash or file");
+      if (!pattern || !bad || !good) die("--pattern, --bad and --good are required");
+      let re;
+      try {
+        re = new RegExp(pattern);
+      } catch (e) {
+        die(`invalid regex: ${e.message}`);
+      }
+      if (!re.test(bad)) die(`the guard misses the past mistake: ${bad}`);
+      if (re.test(good)) die(`the guard also blocks normal use: ${good}`);
+      console.log("ok: the guard matches the past mistake and allows the normal use");
+      break;
+    }
+    if (sub !== "add") die("usage: guards list | guards test --tool bash|file --pattern <re> --bad <text> --good <text> | guards add --tool bash|file --pattern <re> --decision deny|ask --reason r");
     const { tool, pattern, decision, reason } = opts;
     if (!["bash", "file"].includes(tool)) die("--tool must be bash or file");
     if (!["deny", "ask"].includes(decision)) die("--decision must be deny or ask");

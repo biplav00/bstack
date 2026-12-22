@@ -45,7 +45,7 @@ test("frontmatter values have no unquoted ': ' (invalid YAML)", () => {
 });
 
 test("routing: setup skills never start by themselves, test skills keep the gates", () => {
-  for (const s of ["init", "update-bstack", "help", "dream"]) {
+  for (const s of ["init", "update-bstack", "help", "dream", "sharpen"]) {
     assert.equal(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", `${s} must not start by itself`);
   }
   for (const s of ["playwright-tests", "detox-tests", "api-tests"]) {
@@ -510,6 +510,8 @@ test("adversarial review is wired: review-tests uses mutation and the attacker, 
   assert.match(rt, /bstack-attacker/);
   assert.match(rt, /bstack-reviewer/);
   assert.match(rt, /`ready`/);
+  assert.match(rt, /A `high` finding needs proof/);
+  assert.match(rt, /ready, with N unproven/);
   const bm = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
   assert.match(bm, /not done until the verdict is `ready`/);
   assert.match(bm, /bstack-attacker/);
@@ -523,6 +525,7 @@ test("mutate: block-comment lines are skipped, and each status code operator fir
   const found = mut.findMutants(src);
   assert.deepEqual(found.map((m) => `${m.line}:${m.from}`), ["4:200", "5:201", "5:204"]);
   assert.ok(found.every((m) => m.op === "status-ok" && m.to === "500"));
+  assert.ok(["a.spec.ts", "a.cy.ts", "b.cy.js"].every((f) => mut.TEST_FILE.test(f)), "test files are never mutated");
   assert.equal(mut.applyMutant(src, found[2]).split("\n")[4], "const c = 201, d = 500, e = 404;");
 });
 
@@ -540,13 +543,18 @@ test("route eval: cases name only real playbooks and skills, and cover every pla
 
 test("route eval: parses the route line and scores it", () => {
   const r = ev.parseRoute("Run /bstack:init first.\nPLAYBOOK: `flaky-test` | SKILLS: `repro-first`, bstack:detox-tests, **bug-report**");
-  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "detox-tests", "bug-report"] });
+  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "detox-tests", "bug-report"], brief: null });
   assert.equal(ev.parseRoute("I would use repro-first."), null);
   const c = { playbook: "flaky-test", skills: ["repro-first"] };
   assert.equal(ev.score(c, r).pass, true);
   assert.equal(ev.score(c, { playbook: "bug-found", skills: ["repro-first"] }).pass, false);
   assert.equal(ev.score(c, { playbook: "flaky-test", skills: ["bug-report"] }).pass, false);
   assert.equal(ev.score(c, null).pass, false);
+  const vague = ev.parseRoute("PLAYBOOK: flaky-test | SKILLS: repro-first | BRIEF: yes");
+  assert.deepEqual(vague, { playbook: "flaky-test", skills: ["repro-first"], brief: true });
+  assert.equal(ev.score({ ...c, brief: true }, vague).pass, true);
+  assert.equal(ev.score({ ...c, brief: false }, vague).pass, false);
+  assert.equal(ev.score({ ...c, brief: true }, r).pass, false);
   assert.equal(ev.score({ playbook: "fallback", skills: [] }, { playbook: "fallback", skills: [] }).pass, true);
 });
 

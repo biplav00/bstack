@@ -16,11 +16,21 @@ Run the detector:
 node "${CLAUDE_PLUGIN_ROOT}/skills/init/scripts/detect.mjs" "$PWD"
 ```
 
-Read the JSON. It tells you the target (web, mobile, API), tools, config files, test folders, layout folders, and usage signals.
+Read the JSON. It tells you the target (web, mobile, API, or a mix such as `web+api`), test frameworks, tools, config files, test folders, layout folders, and usage signals.
 
 If `bstack.initialized` is true, tell the user bstack is already set up. Ask if they want to run it again. If yes, keep `.bstack/guards.json` and the `.claude/rules/bstack-learned.md` file as they are, and only update `conventions.md` fields that are wrong.
 
-If `target` is `unknown` and there are no test files, this is a new project. Say so. Ask which target the user needs, and use the defaults in the `references/structure.md` of that target skill.
+If `target` is `unknown`, the detector found no framework it knows. If there are no test files, say this looks like a new project. If there are test files, say how many and where. In both cases, ask which target the user needs and which framework they use or want. Suggest the default for the target:
+
+| Target | Default framework | Layout |
+|---|---|---|
+| Web | Playwright | `playwright-tests/references/structure.md` |
+| Mobile | Detox | `detox-tests/references/structure.md` |
+| API | Playwright `request` | `api-tests/references/structure.md` |
+
+Use the layout file only for a new project that takes the default. An existing project keeps its own layout.
+
+bstack has test-writing skills only for Playwright, Detox, and API tests. If the project uses another UI framework (Cypress, WebdriverIO, Selenium, Appium, Maestro), say so: the conventions file and the general skills still apply. Do not push the user to switch.
 
 ## Step 2: Ask only what you cannot detect
 
@@ -57,8 +67,9 @@ The hooks of the learning loop start working in this project when `.bstack/confi
    <!-- bstack:end -->
    ```
 2. **Lint**: if the project has no ESLint config (`configs.eslint` and `configs.eslintLegacy` are empty):
-   - Web target: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/playwright.eslint.config.mjs` to `eslint.config.mjs`.
-   - Mobile target: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/detox.eslint.config.mjs`.
+   - Playwright: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/playwright.eslint.config.mjs` to `eslint.config.mjs`.
+   - Detox: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/detox.eslint.config.mjs`.
+   - Any other framework: do not offer a bstack lint config. Skip the next item.
    - Name the packages to install (at the top of the config file) and the install command for the detected package manager. Run the install only after the user says yes.
    - If the project already has an ESLint config, do not replace it. Show the bstack rules that are missing and ask before you add them.
 3. **Git**: run `bstack-learn ignore --data "${CLAUDE_PLUGIN_DATA}"`. It adds the bstack files (`.bstack/`, `.claude/rules/bstack-learned.md`, `.claude/playbooks/`, `CLAUDE.local.md`) to `.git/info/exclude`. This is local to the user: `.gitignore` and the team repository do not change. Do not commit these files. If a file is already tracked by git, tell the user that git keeps tracking it until they run `git rm --cached <path>`. Raw feedback signals are stored outside the repository.
@@ -67,7 +78,7 @@ The hooks of the learning loop start working in this project when `.bstack/confi
 
 Write a short summary:
 
-- What you detected (target, tools, number of test files).
+- What you detected (target, framework, tools, number of test files).
 - Files you made or changed.
 - What the user must do next (install packages, restart the session).
 - The first command to try: `/bstack:biplav-mode <task>`.

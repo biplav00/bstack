@@ -32,7 +32,23 @@ Find out three facts:
 2. **Target**: web app, mobile app (React Native), or API.
 3. **Scope**: one flow, one endpoint, or a full suite.
 
-If a fact is missing and you cannot find it in the repository, ask. Put all open questions in one message.
+**Clear request.** The request itself gives all three facts, or names a file, endpoint, or ticket that settles them. Go to Step 2. Do not restate the request.
+
+**Vague request.** A fact is missing, or the words fit more than one task. Do not ask yet:
+
+1. Look for the answer in the conversation, `.bstack/conventions.md`, the git diff, and the test files.
+2. If you can now name one likely task, show this brief and continue. Do not wait for a reply.
+
+   ```
+   **Understood as:** <the task in one sentence, with real file or feature names>
+   **Assumed:** <each fact the user did not say>
+   **Done when:** <a result you can check>
+   ```
+3. If two tasks are equally likely, or a wrong guess is costly, ask. Put all questions in one message, with a suggested answer for each.
+
+A wrong guess is costly when it sets a requirement (what the product must do), picks an environment to run against, or leads to anything in "Pause and ask".
+
+The brief never adds scope. Everything the user did not say goes under **Assumed**. If the user corrects the brief, follow the correction.
 
 ## Step 2: Pick the skill
 
@@ -91,7 +107,7 @@ General rules for all work:
 Show your work: give the command you ran and what you saw.
 
 - Run the tests you wrote, for the run count in `test-structure` (section 6a). If one run fails, the test is flaky: use `repro-first`.
-- **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. Never hide them. For a small fix to one existing test, the checklist is enough.
+- **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. List `unproven` findings under **Not tested**. Never hide them. For a small fix to one existing test, the checklist is enough.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.

@@ -14,7 +14,8 @@ Find what is wrong with the tests. Do not praise. Do not edit files unless the u
 3. **Checklist review.** Delegate to the `bstack-reviewer` agent when more than 5 files are in scope. Do it yourself for a small scope. Check each item below. Cite `file:line` for each finding.
 4. **Mutation check** (proof that the tests can fail). See the section below. If it is not possible, do the **fault injection** check instead.
 5. **Attack pass.** Use the `bstack-attacker` agent, which is a different model from the reviewer. Run it in mode `code` on the tests. When a case table exists, run it again in mode `table`. Add each real escape as a finding. Check each escape yourself before you add it: drop any that the tests already catch.
-6. Return one findings table. Then stop.
+6. **Prove each serious finding.** See "Proof" below.
+7. Return one findings table. Then stop.
 
 ## Mutation check
 
@@ -43,6 +44,15 @@ Use it when the product is not JS or TS on this computer: a deployed app, or a b
 
 Break at most 3 things, one at a time. Read the result like a mutant: a test that still passes against a broken response is a `high` finding: "Tests pass when `<endpoint>` returns `<break>`". If every run fails as it should, say how many breaks were caught.
 
+## Proof
+
+A `high` finding needs proof. Two kinds count:
+
+- **A run:** the exact command and the output line that shows the problem. For an escape, make that one break in a temporary copy of the project (or with fault injection), run the test, and show that it still passes. Never break the real files.
+- **The code itself**, only when reading it settles the question: the test has no assertion, or an approved case has no test. Quote the line, or name the missing case.
+
+If you cannot prove a serious finding (for example, the tests need a live server), do not drop it and do not call it `high`. Mark it `unproven`, and say what would prove it. If a run shows that the finding is wrong, drop it.
+
 ## Checklist
 
 | Area | Ask |
@@ -60,14 +70,14 @@ Break at most 3 things, one at a time. Read the result like a mutant: a test tha
 
 ## Output
 
-| # | Severity | file:line | Problem | Fix |
-|---|---|---|---|---|
+| # | Severity | file:line | Problem | Proof | Fix |
+|---|---|---|---|---|---|
 
-Severity: `high` = the test can pass when the product is broken (a survived mutant that changes behavior, or an escape you checked). `medium` = flaky or hard to keep. `low` = style, or a survived mutant that likely changes nothing.
+Severity: `high` = the test can pass when the product is broken (a survived mutant that changes behavior, or an escape you proved). `unproven` = it would be `high`, but you could not prove it. `medium` = flaky or hard to keep. `low` = style, or a survived mutant that likely changes nothing.
 
 End with these lines:
 - Checks run: checklist, mutation (score or "not possible: reason"), fault injection (if run: breaks caught of tried), attack (code, table).
 - The count of each severity.
-- The verdict `ready` or `not ready`. Say `not ready` if any `high` exists.
+- The verdict `ready` or `not ready`. Say `not ready` if any `high` exists. If there is no `high` but something is `unproven`, say `ready, with N unproven` and list them, so the user can decide.
 
 If the same problem appears in three or more places, tell the user to run `reflect` so a lint rule or guard can stop it.

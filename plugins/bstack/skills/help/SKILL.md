@@ -30,6 +30,7 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 |---|---|
 | `/bstack:init` | Set up bstack in this project. Do this once for each project, then restart Claude Code |
 | `/bstack:biplav-mode <task>` | Do any QA task. It picks the correct skill for you |
+| `/bstack:sharpen <request>` | Turn a rough request into a better prompt. It does not do the task |
 | `/bstack:update-bstack` | Update bstack to the newest version, then restart Claude Code |
 | `/bstack:help` | Show this guide |
 
