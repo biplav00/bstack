@@ -352,6 +352,18 @@ test("bstack-learn: archive moves signals out of the inbox", () => {
   assert.equal(runCli(["archive", b.id], sb.env).status, 1);
 });
 
+test("bstack-learn: guards test proves a pattern on a past mistake and a normal use", () => {
+  const sb = sandbox();
+  const run = (pattern, ...rest) => runCli(["guards", "test", "--tool", "bash", "--pattern", pattern, ...rest], sb.env);
+  const both = ["--bad", "npm install x", "--good", "pnpm install x"];
+  assert.equal(run("^npm install", ...both).status, 0);
+  assert.match(run("^yarn", ...both).stderr, /misses the past mistake/);
+  assert.match(run("npm install", ...both).stderr, /blocks normal use/);
+  assert.match(run("(", ...both).stderr, /invalid regex/);
+  assert.equal(run("^npm install", "--bad", "npm install x").status, 1);
+  assert.equal(JSON.parse(runCli(["guards", "list"], sb.env).stdout).length, 0);
+});
+
 test("bstack-learn: guards add validates input and rejects duplicates", () => {
   const sb = sandbox();
   const add = (extra) => runCli(["guards", "add", "--tool", "bash", "--decision", "ask", "--reason", "why", ...extra], sb.env);

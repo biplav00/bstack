@@ -231,7 +231,7 @@ New automated tests must pass `review-tests` with the verdict `ready`. The revie
 2. **Proof that the tests can fail:** it breaks the product code in a temporary copy and expects the tests to fail. For a deployed app or a backend that is not JavaScript or TypeScript, it breaks the network responses instead, where that is possible.
 3. **Attack:** a second agent looks for bugs that would still pass.
 
-The router fixes `high` findings and reviews again, at most 2 times. If the verdict is still `not ready`, the report lists the open findings. A small fix to one existing test needs only the checklist.
+The router fixes `high` findings and reviews again, at most 2 times. If the verdict is still `not ready`, the report lists the open findings. A `high` finding always has proof: a command and its output, or the line of code that settles it. A serious finding without proof is marked `unproven`, and you decide what to do with it. A small fix to one existing test needs only the checklist.
 
 ## How to read the report
 

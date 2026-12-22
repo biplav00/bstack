@@ -77,7 +77,7 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `bug-report` | Raw notes or a failing test to a clear bug report |
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
-| `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Verdict `ready` or `not ready` |
+| `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Each `high` finding has proof. Verdict `ready` or `not ready` |
 | `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills; not in the `/` menu |
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
@@ -107,7 +107,7 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 | `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:reflect` exists. It never blocks |
 | `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
-| `/bstack:reflect` | Reads the inbox and this conversation. Shows a table of proposals. Applies only what you approve. Then archives the signals |
+| `/bstack:reflect` | Reads the inbox and this conversation. Proves each guard on the past mistake, then shows a table of proposals. Applies only what you approve, and proves each lint rule after it adds it. Then archives the signals |
 | `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:reflect` |
 | `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
 | `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |

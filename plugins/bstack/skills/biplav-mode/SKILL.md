@@ -107,7 +107,7 @@ General rules for all work:
 Show your work: give the command you ran and what you saw.
 
 - Run the tests you wrote, for the run count in `test-structure` (section 6a). If one run fails, the test is flaky: use `repro-first`.
-- **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. Never hide them. For a small fix to one existing test, the checklist is enough.
+- **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. List `unproven` findings under **Not tested**. Never hide them. For a small fix to one existing test, the checklist is enough.
 - Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.

@@ -510,6 +510,8 @@ test("adversarial review is wired: review-tests uses mutation and the attacker, 
   assert.match(rt, /bstack-attacker/);
   assert.match(rt, /bstack-reviewer/);
   assert.match(rt, /`ready`/);
+  assert.match(rt, /A `high` finding needs proof/);
+  assert.match(rt, /ready, with N unproven/);
   const bm = readFileSync(join(skillsDir, "biplav-mode", "SKILL.md"), "utf8");
   assert.match(bm, /not done until the verdict is `ready`/);
   assert.match(bm, /bstack-attacker/);

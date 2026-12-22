@@ -36,6 +36,10 @@ If nothing is waiting, say so in one line and stop.
 
 Check every proposal before you show it: search the target to confirm the rule is not already there, and confirm the path is right.
 
+**Prove each guard before you show it.** Take the real command or file path from the signal, and a similar one that must stay allowed:
+`L guards test --tool bash|file --pattern '<regex>' --bad '<the past mistake>' --good '<a normal use>'`
+It must print `ok`. If it fails, fix the pattern. If the signal does not hold the real text, say that the example is made up.
+
 Rules to remember:
 - **Check first.** A lint rule or a guard beats a prose rule. If a lint rule can catch the mistake, propose it first.
 - A repeated tool failure (2 or more sessions) is usually an environment fact. Put it in `.bstack/conventions.md`, or in a playbook if it has steps.
@@ -47,7 +51,7 @@ Show one table:
 | # | Learn | Kind | Scope | Where | Signals |
 |---|---|---|---|---|---|
 
-Under the table, show the exact text, diff, or `bstack-learn` command for each proposal. Add one line for the ignored signals, with a short reason for each.
+Under the table, show the exact text, diff, or `bstack-learn` command for each proposal. For a guard, add the `guards test` result. Add one line for the ignored signals, with a short reason for each.
 
 **Scope.** Each `learned-rule` is `project` or `global`. Write the curator's suggestion in the Scope column, with `?` after it (`global?`). Suggest `global` when the rule is about the user's machine or way of working (shell, git, editor, tools) and not about this project. Every other kind is `project`: lint rules, guards, and conventions only work inside one project.
 
@@ -56,7 +60,7 @@ End the message with one question: which proposals to apply (all, none, or a lis
 ## 4. Apply
 | Kind | What to do |
 |---|---|
-| `eslint` | Edit the project's `eslint.config.mjs`. Run `npx eslint <test folder>` and report new errors. If many old tests fail, make the rule a warning and tell the user |
+| `eslint` | Edit the project's `eslint.config.mjs`. **Prove it:** run `npx eslint --stdin --stdin-filename <test folder>/proof.spec.ts` (use the project's file pattern) with the past mistake on stdin. The new rule must report it. If it does not, fix the config, or undo it and say so. Then run `npx eslint <test folder>` and report new errors. If many old tests fail, make the rule a warning and tell the user |
 | `guard` | Run the approved `L guards add …` command exactly as shown. Then run `L guards list` to confirm |
 | `path-rule` | Create or extend `.claude/rules/<topic>.md` with `paths:` frontmatter |
 | `playbook` | Write `.claude/playbooks/<slug>.md` with the frontmatter line `when: …` |
@@ -72,7 +76,7 @@ If the learned rules file has more than 35 rules, add the curator's consolidatio
 - Folded into an existing rule: `L archive <ids...> --outcome merged`
 - Dream reports: `L report done <path>`
 
-End with one line that says what changed. Example: "1 lint rule, 1 convention added. 4 signals ignored." Do not commit unless the user asks.
+End with one line that says what changed, and which checks you proved. Example: "1 lint rule (proven on the past mistake), 1 convention added. 4 signals ignored." Do not commit unless the user asks.
 
 ## Review (`/bstack:reflect review`)
 1. Read the learned rules files (project and global, from `L where`), `.bstack/guards.json`, `.bstack/conventions.md`, and `.claude/playbooks/`.
