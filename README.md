@@ -47,7 +47,7 @@ It shows the commands, the normal workflows, the learning loop, fixes for common
 /bstack:init
 ```
 
-It detects your test setup (Playwright, Detox, folders, existing style), asks a few questions, and writes `.bstack/conventions.md`. Skills then follow your project, not the defaults. It also turns on the learning loop for that project. Restart Claude Code after init.
+It detects your test setup (framework, folders, existing style), asks a few questions, and writes `.bstack/conventions.md`. Skills then follow your project, not the defaults. It also turns on the learning loop for that project. Restart Claude Code after init.
 
 ## Use
 

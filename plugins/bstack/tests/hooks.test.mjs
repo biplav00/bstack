@@ -507,6 +507,25 @@ test("detect: an empty folder is unknown and not initialized; init is detected",
   assert.equal(after.bstack.claudeMd, true);
 });
 
+test("detect: recognises other frameworks and maps them to a target", () => {
+  const cases = [
+    [{ "package.json": '{"devDependencies":{"cypress":"13.0.0"}}', "cypress/e2e/login.cy.ts": "it('a')" }, "web", ["cypress"], 1],
+    [{ "cypress.json": "{}" }, "web", ["cypress"], 0],
+    [{ "wdio.conf.ts": "" }, "web", ["webdriverio"], 0],
+    [{ "wdio.android.conf.ts": "", "package.json": '{"devDependencies":{"@wdio/appium-service":"9.0.0"}}' }, "mobile", ["webdriverio", "appium"], 0],
+    [{ "package.json": '{"devDependencies":{"selenium-webdriver":"4.0.0"}}' }, "web", ["selenium"], 0],
+    [{ ".maestro/config.yaml": "", ".maestro/login.yaml": "" }, "mobile", ["maestro"], 1],
+    [{ "package.json": '{"devDependencies":{"supertest":"7.0.0","@playwright/test":"1.0.0"}}' }, "web+api", ["playwright", "supertest"], 0],
+    [{ "package.json": '{"devDependencies":{"jest":"29.0.0"}}', "src/a.test.js": "" }, "unknown", [], 1],
+  ];
+  for (const [files, target, frameworks, count] of cases) {
+    const dir = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+    for (const [file, text] of Object.entries(files)) put(dir, file, text);
+    const out = runDetect(dir);
+    assert.deepEqual([out.target, out.frameworks, out.tests.count], [target, frameworks, count]);
+  }
+});
+
 // ---------- lint-tests.sh ----------
 const lintHook = join(root, "hooks", "lint-tests.sh");
 const runLint = (file, env = process.env) =>

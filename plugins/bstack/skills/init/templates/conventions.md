@@ -7,7 +7,8 @@ Keep this file under 150 lines. Run `/bstack:reflect review` to clean it.
 ## Project
 
 - Target: <web | mobile | API | web + API>
-- Tools: <Playwright + TypeScript | Detox | ...>
+- Test framework: <Playwright | Detox | Cypress | ...>
+- Tools: <TypeScript, ESLint, ...>
 - Package manager: <npm | pnpm | yarn>
 - App under test and environments: <name, URLs, test environment>
 

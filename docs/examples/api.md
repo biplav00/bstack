@@ -26,7 +26,7 @@ Choose TypeScript and the `tests` folder. You can say no to the browser download
 /bstack:init
 ```
 
-**Correct the target.** The detector looks at the tools, so it calls a Playwright project `web`. With only `supertest` or `axios`, it says `unknown`. Tell it:
+**Correct the target.** The detector looks at the tools, so it calls a Playwright project `web`. With `supertest` it says `api`. With only `axios`, it says `unknown` and init asks you for the target and the framework. Tell it:
 
 > 1. The target is API only. There are no pages.
 > 2. Test data: through the API.
@@ -150,10 +150,10 @@ You join a Node service that has 40 tests with Jest and supertest, in the same r
 /bstack:init
 ```
 
-The detector does not count supertest as a target, so it says `unknown`. Answer "API". Then open `.bstack/conventions.md` and check it, because it wins over the bstack defaults:
+The detector finds supertest and says `api`. Open `.bstack/conventions.md` and check it, because it wins over the bstack defaults:
 
 ```
-- Tools: Jest + supertest. Do not add Playwright
+- Test framework: Jest + supertest. Do not add Playwright
 - API clients and schemas: none, tests call the app directly
 | Run one file | `npx jest <file>` |
 ```
