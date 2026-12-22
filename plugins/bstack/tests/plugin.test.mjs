@@ -45,7 +45,7 @@ test("frontmatter values have no unquoted ': ' (invalid YAML)", () => {
 });
 
 test("routing: setup skills never start by themselves, test skills keep the gates", () => {
-  for (const s of ["init", "update-bstack", "help", "dream"]) {
+  for (const s of ["init", "update-bstack", "help", "dream", "sharpen"]) {
     assert.equal(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", `${s} must not start by itself`);
   }
   for (const s of ["playwright-tests", "detox-tests", "api-tests"]) {

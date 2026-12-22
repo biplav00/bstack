@@ -343,6 +343,16 @@ when: tests for payments or refunds
 
 These files stay on your computer. bstack adds them to `.git/info/exclude`, so your team does not see them.
 
+## Sharpen a big request first
+
+For a large or important job, let Claude improve the request before you send it:
+
+```
+/bstack:sharpen test the checkout
+```
+
+It reads the project and gives you a better prompt to paste, with real file names and a clear "done when". It lists what it added, and marks what only you can answer as `[fill in: ...]`. It does not do the task. For daily work you do not need it, because the router already handles a vague request.
+
 ## Use a skill without the router
 
 Call the skill directly when you know exactly what you want:

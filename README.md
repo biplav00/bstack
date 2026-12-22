@@ -71,6 +71,7 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
 | `update-bstack` | Update bstack to the newest version |
 | `biplav-mode` | Biplav's QA style and router. Picks the skill and verifies the work |
+| `sharpen` | Rewrites a rough request into a better prompt. Does not do the task |
 | `test-cases` | Requirement to a reviewed test case table |
 | `test-plan` | Short test plan for a feature or release |
 | `exploratory-notes` | Charter, notes, and debrief for a manual session |
