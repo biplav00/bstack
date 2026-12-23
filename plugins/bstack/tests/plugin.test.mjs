@@ -580,11 +580,15 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   assert.ok(cases.length >= 3);
   for (const c of cases) {
     assert.ok(skills.includes(c.skill), `unknown skill ${c.skill}`);
-    for (const re of c.must) new RegExp(re, "i");
+    for (const re of [...c.must, ...(c.mustNot ?? [])]) new RegExp(re, "i");
   }
   const c = { must: ["\\b17\\b", "empty"] };
   assert.deepEqual(out.scoreOutput(c, "| TC1 | age 17 | error |\n| TC2 | empty age |"), { pass: true, missing: [] });
   assert.deepEqual(out.scoreOutput(c, "| TC1 | age 170 |").missing, ["\\b17\\b", "empty"]);
+  const brief = { must: ["done when"], mustNot: ["understood as"] };
+  assert.equal(out.scoreOutput(brief, "Done when: 3 green runs").pass, true);
+  assert.deepEqual(out.scoreOutput(brief, "Understood as: x. Done when: y").missing, ["not: understood as"]);
+  for (const s of ["biplav-mode", "sharpen", "review-tests"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
 });
 
 test("learn asks project or global for learned rules, and the curator suggests a scope", () => {
