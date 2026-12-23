@@ -414,6 +414,41 @@ test("bstack-learn: reports need the pending line and can be marked done", () =>
   assert.equal(runCli(["report", "done", "/etc/passwd"], sb.env).status, 1);
 });
 
+test("slug: Windows drive letters and backslashes become dashes, like Claude Code's project folders", async () => {
+  const { slug } = await import("../hooks/lib.mjs");
+  assert.equal(slug("C:\\Users\\me\\my.project"), "C--Users-me-my-project");
+  assert.equal(slug("C:/Users/me/my.project"), "C--Users-me-my-project");
+  assert.equal(slug("/Users/me/my.project"), "-Users-me-my-project");
+});
+
+test("capture-feedback: a failed save is reported on stderr, and still exits 0", () => {
+  const sb = sandbox();
+  mkdirSync(sb.env.BSTACK_DATA, { recursive: true });
+  writeFileSync(join(sb.env.BSTACK_DATA, "projects"), "a file where a folder must go");
+  const r = run(join(root, "hooks", "capture-feedback.mjs"), { prompt: "learn: always use pnpm", session_id: "s1" }, sb.env);
+  assert.equal(r.status, 0);
+  assert.match(r.stderr, /\[bstack\] capture-feedback could not save feedback/);
+});
+
+test("hook timing: off by default; with BSTACK_HOOK_TIMING each hook logs loaded, input, and exit", () => {
+  const sb = sandbox();
+  const log = join(sb.dir, "timing.tsv");
+  run(join(root, "hooks", "guard-bash.mjs"), { tool_input: { command: "ls" } }, sb.env);
+  assert.equal(existsSync(log), false);
+  run(join(root, "hooks", "guard-bash.mjs"), { tool_input: { command: "ls" } }, { ...sb.env, BSTACK_HOOK_TIMING: log });
+  const phases = readFileSync(log, "utf8").trim().split("\n").map((l) => l.split("\t"));
+  assert.deepEqual(phases.map((p) => p[2]), ["loaded", "input", "exit"]);
+  assert.ok(phases.every((p) => p[1] === "guard-bash.mjs" && /^\d+$/.test(p[3])));
+});
+
+test("hooks.json: guards keep 10 s, every other hook times out in 5 s", () => {
+  const cfg = JSON.parse(readFileSync(join(root, "hooks", "hooks.json"), "utf8"));
+  for (const groups of Object.values(cfg.hooks)) for (const g of groups) for (const h of g.hooks) {
+    if (/guard-/.test(h.command)) assert.equal(h.timeout, 10, h.command);
+    else if (h.timeout !== undefined) assert.equal(h.timeout, 5, h.command);
+  }
+});
+
 test("bstack-learn: digest reads past transcripts and finds failures", () => {
   const sb = sandbox();
   const slugDir = sb.project.replace(/[/.]/g, "-");

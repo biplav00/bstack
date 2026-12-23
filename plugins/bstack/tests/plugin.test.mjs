@@ -414,23 +414,39 @@ function mutProject({ strong }) {
     : 'import { total, adult, ok } from "./price.mjs";\ntotal(2, 3); adult(18); ok();\n');
   return dir;
 }
-const tmpLeft = () => lsDir(tmpdir()).filter((n) => n.startsWith("bstack-mutate-"));
+const mutateCopies = (dir) => lsDir(dir).filter((n) => n.startsWith("bstack-mutate-"));
+/** Run fn with TMPDIR set to a private folder. Other runs on the machine share the real temp folder. */
+function withOwnTmp(fn) {
+  const own = mkdtempSync(join(tmpdir(), "bstack-owntmp-"));
+  const old = process.env.TMPDIR;
+  process.env.TMPDIR = own;
+  try {
+    fn();
+  } finally {
+    if (old === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = old;
+  }
+  return own;
+}
 
 test("mutate: a strong suite kills every break, a weak suite lets them survive", () => {
-  const before = tmpLeft().length;
-  const strong = mut.mutationCheck({ project: mutProject({ strong: true }), cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
+  const [strongDir, weakDir] = [mutProject({ strong: true }), mutProject({ strong: false })];
+  let strong, weak;
+  const own = withOwnTmp(() => {
+    strong = mut.mutationCheck({ project: strongDir, cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
+    weak = mut.mutationCheck({ project: weakDir, cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
+  });
   assert.equal(strong.baseline, "pass");
   assert.ok(strong.mutants.length >= 3);
   assert.equal(strong.survived, 0, JSON.stringify(strong.mutants));
   assert.equal(strong.score, 100);
 
-  const weak = mut.mutationCheck({ project: mutProject({ strong: false }), cmd: "node check.mjs", files: ["price.mjs"], max: 50 });
   assert.equal(weak.baseline, "pass");
   assert.equal(weak.killed, 0);
   assert.ok(weak.survived >= 3);
   assert.equal(weak.score, 0);
   assert.ok(weak.mutants.every((m) => m.result === "survived" && m.file === "price.mjs" && m.line >= 1 && m.change.includes("->")));
-  assert.equal(tmpLeft().length, before, "the temporary copy must be removed");
+  assert.deepEqual(mutateCopies(own), [], "the temporary copy must be removed");
 });
 
 test("mutate: the real project is never changed", () => {

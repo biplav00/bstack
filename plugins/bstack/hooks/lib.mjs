@@ -8,6 +8,23 @@ import { pathToFileURL } from "node:url";
 
 export const HOME = process.env.BSTACK_HOME || homedir();
 
+/** Opt-in hook timing: set BSTACK_HOOK_TIMING to a file path. Each line is a hook, a phase, and ms since Node started.
+ * A hook with a "loaded" line but no "exit" line was killed by Claude Code's timeout. */
+export function timing(phase) {
+  const file = process.env.BSTACK_HOOK_TIMING;
+  if (!file) return;
+  try {
+    appendFileSync(file, `${new Date().toISOString()}\t${basename(process.argv[1] ?? "?")}\t${phase}\t${Math.round(process.uptime() * 1000)}\n`);
+  } catch {}
+}
+if (process.env.BSTACK_HOOK_TIMING) {
+  timing("loaded");
+  process.on("exit", () => timing("exit"));
+}
+
+/** Report a hook error on stderr without blocking: hooks fail open, but not silently. */
+export const warn = (hook, e) => process.stderr.write(`[bstack] ${hook}: ${e?.message ?? e}\n`);
+
 /** Plugin data root. BSTACK_DATA (tests and the CLI's --data) wins over the plugin env var. */
 export function dataRoot() {
   if (process.env.BSTACK_DATA) return process.env.BSTACK_DATA;
@@ -18,8 +35,8 @@ export function dataRoot() {
   return hit ? join(d, hit) : join(HOME, ".claude", "bstack");
 }
 
-/** Same scheme Claude Code uses for ~/.claude/projects/<slug>. */
-export const slug = (dir) => dir.replace(/[/.]/g, "-");
+/** Same scheme Claude Code uses for ~/.claude/projects/<slug>. Windows: `C:\a.b` → `C--a-b`. */
+export const slug = (dir) => dir.replace(/[\\/:.]/g, "-");
 
 export function projectDir(input) {
   return process.env.BSTACK_PROJECT || process.env.CLAUDE_PROJECT_DIR || findProject(input?.cwd || process.cwd());
@@ -92,6 +109,7 @@ export async function readInput(ms = 2000) {
     process.stdin.setEncoding("utf8");
     process.stdin.on("data", (c) => (s += c)).on("end", finish).on("error", finish);
   });
+  timing("input");
   try {
     const v = JSON.parse(raw || "{}");
     return v && typeof v === "object" ? v : {};
