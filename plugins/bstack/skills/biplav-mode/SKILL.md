@@ -32,7 +32,7 @@ Find out three facts:
 2. **Target**: web app, mobile app (React Native), or API.
 3. **Scope**: one flow, one endpoint, or a full suite.
 
-**Clear request.** The request itself gives all three facts, or names a file, endpoint, or ticket that settles them. Go to Step 2. Do not restate the request.
+**Clear request.** The request itself gives all three facts, or names a file, endpoint, or ticket that settles them. Go to Step 2. Do not restate the request. Missing setup facts (a URL, test accounts, test data) do not make a request vague: the target skill asks for them.
 
 **Vague request.** A fact is missing, or the words fit more than one task. Do not ask yet:
 
