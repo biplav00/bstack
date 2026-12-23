@@ -567,6 +567,12 @@ test("detect: recognises other frameworks and maps them to a target", () => {
     [{ "package.json": '{"devDependencies":{"supertest":"7.0.0","@playwright/test":"1.0.0"}}' }, "web+api", ["playwright", "supertest"], 0],
     [{ "package.json": '{"devDependencies":{"jest":"29.0.0"}}', "src/a.test.js": "" }, "unknown", [], 1],
   ];
+  const cy = mkdtempSync(join(tmpdir(), "bstack-detect-"));
+  put(cy, "cypress/e2e/cart.cy.ts", "cy.intercept('GET', '/api/cart').as('cart'); cy.get('[data-cy=total]'); cy.wait(500); cy.wait('@cart');");
+  put(cy, "cypress/po/cart.ts", "export {}");
+  const c = runDetect(cy);
+  assert.deepEqual([c.signals.cyGet, c.signals.dataCy, c.signals.cyIntercept, c.signals.waitForTimeout], [1, 1, 1, 1]);
+  assert.deepEqual(c.layout.pageObjects, ["cypress/po"]);
   for (const [files, target, frameworks, count] of cases) {
     const dir = mkdtempSync(join(tmpdir(), "bstack-detect-"));
     for (const [file, text] of Object.entries(files)) put(dir, file, text);

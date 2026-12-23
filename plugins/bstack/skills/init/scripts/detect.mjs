@@ -100,10 +100,10 @@ for (const f of testFiles) {
 const named = (names) =>
   [...dirs].filter((d) => names.includes(d.split('/').pop().toLowerCase()));
 const layout = {
-  pageObjects: named(['pages', 'page-objects', 'pageobjects', 'page_objects']),
+  pageObjects: named(['pages', 'page-objects', 'pageobjects', 'page_objects', 'po', 'pom']),
   screens: named(['screens']),
   fixtures: named(['fixtures']),
-  data: named(['data', 'test-data', 'testdata', 'factories']),
+  data: named(['data', 'test-data', 'testdata', 'factories', 'mocks']),
   helpers: named(['helpers', 'utils', 'support']),
   apiClients: named(['clients', 'api']),
   schemas: named(['schemas']),
@@ -113,11 +113,15 @@ const layout = {
 const signals = {
   waitForTimeout: 0, testStep: 0, smokeTag: 0, regressionTag: 0, getByRole: 0, getByTestId: 0,
   cssLocator: 0, testExtend: 0, storageState: 0, byId: 0, byText: 0, describe: 0,
-  caseIds: 0, requestFixture: 0, onlyOrSkip: 0,
+  caseIds: 0, requestFixture: 0, onlyOrSkip: 0, cyGet: 0, dataCy: 0, cyIntercept: 0,
 };
 for (const f of testFiles.slice(0, 300)) {
   const t = read(f);
-  signals.waitForTimeout += count(t, /waitForTimeout\(|\bsleep\(/g);
+  // cy.wait(500) is a fixed wait; cy.wait('@alias') waits for a request and is fine.
+  signals.waitForTimeout += count(t, /waitForTimeout\(|\bsleep\(|\bcy\.wait\(\s*\d/g);
+  signals.cyGet += count(t, /\bcy\.get\(/g);
+  signals.dataCy += count(t, /\[data-(cy|test|testid)=/g);
+  signals.cyIntercept += count(t, /\bcy\.intercept\(/g);
   signals.testStep += count(t, /test\.step\(/g);
   signals.smokeTag += count(t, /@smoke/g);
   signals.regressionTag += count(t, /@regression/g);
