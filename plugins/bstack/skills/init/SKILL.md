@@ -40,6 +40,7 @@ Ask in one message. Skip any question that the detector already answered.
 2. How is test data made: API, database, UI, or seeded?
 3. Where do test cases and bugs live (Jira, TestRail, a sheet, Markdown in the repo)?
 4. Which environment must tests run against, and how do you get the test accounts?
+5. How do you start the app on this computer, and how do you know it is ready (a URL or a log line)? Suggest the `dev` or `start` script if the detector found one. "None" is a fine answer.
 
 Give a default for each question, so the user can answer "yes" or "default".
 

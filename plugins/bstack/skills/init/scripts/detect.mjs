@@ -64,7 +64,8 @@ const deps = {};
 for (const d of interesting) if (allDeps[d]) deps[d] = allDeps[d];
 const scripts = {};
 for (const [k, v] of Object.entries(pkg.scripts || {})) {
-  if (/test|e2e|detox|playwright|lint/i.test(k + ' ' + v)) scripts[k] = v;
+  // dev, start, serve and preview start the app, so init can suggest how to run it locally.
+  if (/test|e2e|detox|playwright|lint/i.test(k + ' ' + v) || /^(dev|start|serve|preview)$/.test(k)) scripts[k] = v;
 }
 
 const packageManager = files.includes('pnpm-lock.yaml')
