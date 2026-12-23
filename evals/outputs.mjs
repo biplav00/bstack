@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCases, runClaude } from "./route.mjs";
+import { loadCases, pool, runClaude, tally } from "./route.mjs";
 
 const ASK = "Show only the test case table. Do not ask questions, do not read files, do not write code.";
 
@@ -21,13 +21,6 @@ export function scoreOutput(c, text) {
   return { pass: missing.length === 0, missing };
 }
 
-/** Combine the runs of one case. Errored runs don't count; a case passes only when every counted run passed. */
-export function tally(runs) {
-  const done = runs.filter((r) => !r.error);
-  const passes = done.filter((r) => r.pass).length;
-  return { passes, counted: done.length, errors: runs.length - done.length, pass: done.length > 0 && passes === done.length };
-}
-
 /** The plugin folder as it was at a git ref, extracted to a temp folder. */
 function pluginAt(ref) {
   const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,19 +29,6 @@ function pluginAt(ref) {
   const dir = mkdtempSync(join(tmpdir(), "bstack-eval-base-"));
   if (spawnSync("tar", ["-x", "-C", dir], { input: tar.stdout }).status !== 0) throw new Error("tar failed");
   return join(dir, "plugins", "bstack");
-}
-
-/** Run fn over items with at most `jobs` at once, so many claude processes don't overload the machine. */
-async function pool(items, jobs, fn) {
-  const out = new Array(items.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(jobs, items.length) }, async () => {
-    while (next < items.length) {
-      const i = next++;
-      out[i] = await fn(items[i]);
-    }
-  }));
-  return out;
 }
 
 async function main(argv) {

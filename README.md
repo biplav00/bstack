@@ -152,7 +152,7 @@ npm test
 
 Hooks have no dependencies, fail open, and keep their side effects behind `isMain`. Tests use a fake HOME, data folder, and project. Change the `version` in `plugin.json` for each user-visible change.
 
-`npm run eval` checks the router on real requests. It sends each case in `evals/routing.jsonl` to Claude with the plugin loaded and checks the playbook and skills it picks. It costs model calls, so it is not part of `npm test`. Run it after you change `biplav-mode` or a playbook. When the router picks the wrong route in real use, add that request as a case.
+`npm run eval` checks the router on real requests. Each case runs twice (`--runs`) and passes only if every run routes right. It sends each case in `evals/routing.jsonl` to Claude with the plugin loaded and checks the playbook and skills it picks. It costs model calls, so it is not part of `npm test`. Run it after you change `biplav-mode` or a playbook. When the router picks the wrong route in real use, add that request as a case.
 
 `npm run eval:outputs` checks what skills write, not only where they route. It also checks that the router shows a brief only for a vague request, that `sharpen` returns a prompt and not the work, and that `review-tests` gives proof or marks a finding `unproven`. Each case in `evals/outputs.jsonl` gives a request and the patterns a good answer must (or must not) contain. Run it after you change `test-cases`, `test-structure`, `biplav-mode`, `sharpen`, or `review-tests`. Each case runs twice by default (`--runs`), and passes only if every run passes, because one run can be luck. Add `--base main` (or any git ref) to run the old version beside the new one and see whether your change helped.
 

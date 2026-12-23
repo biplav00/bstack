@@ -20,6 +20,9 @@ Keep this file under 150 lines. Run `/bstack:reflect review` to clean it.
 | Run smoke tests | `<command>` |
 | Run one file | `<command>` |
 | Lint tests | `<command>` |
+| Start the app locally | `<command, or "none: tests use <environment>">` |
+
+- App ready when: <a URL that answers, or a log line>
 
 ## Layout
 

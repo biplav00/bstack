@@ -496,7 +496,7 @@ const put = (base, rel, text) => {
 
 test("detect: finds a Playwright web project and its style", () => {
   const dir = mkdtempSync(join(tmpdir(), "bstack-detect-"));
-  put(dir, "package.json", JSON.stringify({ devDependencies: { "@playwright/test": "1.0.0", eslint: "9.0.0" }, scripts: { "test:e2e": "playwright test", build: "tsc" } }));
+  put(dir, "package.json", JSON.stringify({ devDependencies: { "@playwright/test": "1.0.0", eslint: "9.0.0" }, scripts: { "test:e2e": "playwright test", build: "tsc", dev: "vite" } }));
   put(dir, "package-lock.json", "{}");
   put(dir, "playwright.config.ts", "export default {}");
   put(dir, "eslint.config.mjs", "export default []");
@@ -520,6 +520,7 @@ test("detect: finds a Playwright web project and its style", () => {
   assert.equal(out.signals.getByRole, 1);
   assert.equal(out.signals.getByTestId, 1);
   assert.ok(out.scripts["test:e2e"]);
+  assert.equal(out.scripts.dev, "vite");
   assert.equal(out.scripts.build, undefined);
   assert.equal(out.bstack.initialized, false);
 });
