@@ -1,6 +1,7 @@
 // Routing eval for biplav-mode: does the router pick the right playbook and skills for a request?
 // Runs real Claude headless with the plugin loaded, so it costs model calls. Run by hand: `npm run eval`.
-// Usage: node evals/route.mjs [--model <model>] [--only <substring>] [--jobs 4]
+// Usage: node evals/route.mjs [--model <model>] [--only <substring>] [--runs 2] [--jobs 4]
+// A case passes only when every run routes right: one run can be luck.
 // Exit code: 0 all routed right, 1 a wrong route, 2 a run errored (rerun it).
 import { spawn } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -57,30 +58,51 @@ export function runClaude(fullPrompt, model, pluginDir = plugin) {
   });
 }
 
+/** Combine the runs of one case. Errored runs don't count; a case passes only when every counted run passed. */
+export function tally(runs) {
+  const done = runs.filter((r) => !r.error);
+  const passes = done.filter((r) => r.pass).length;
+  return { passes, counted: done.length, errors: runs.length - done.length, pass: done.length > 0 && passes === done.length };
+}
+
+/** Run fn over items with at most `jobs` at once, so many claude processes don't overload the machine. */
+export async function pool(items, jobs, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(jobs, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  }));
+  return out;
+}
+
 async function main(argv) {
   const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const cases = loadCases().filter((c) => !opt("--only") || c.prompt.includes(opt("--only")));
-  const jobs = Number(opt("--jobs") ?? 4);
-  const results = new Array(cases.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: jobs }, async () => {
-    while (next < cases.length) {
-      const i = next++;
-      const { out, code } = await ask(cases[i].prompt, opt("--model"));
-      const route = parseRoute(out);
-      // A crash, timeout, or usage limit is not a routing failure: report it apart.
-      const error = !route && code !== 0;
-      results[i] = { ...cases[i], reply: out.trim(), error, ...(error ? { pass: false, why: out.trim().split("\n")[0] } : score(cases[i], route)) };
-      const tag = error ? "ERROR" : results[i].pass ? "PASS " : "FAIL ";
-      console.log(`${tag} ${cases[i].prompt}${results[i].why ? `  (${results[i].why})` : ""}`);
-    }
-  }));
+  const runs = Math.max(1, Number(opt("--runs") ?? 2));
+  const work = cases.flatMap((c) => Array.from({ length: runs }, () => c));
+  const done = await pool(work, Math.max(1, Number(opt("--jobs") ?? 4)), async (c) => {
+    const { out, code } = await ask(c.prompt, opt("--model"));
+    const route = parseRoute(out);
+    // A crash, timeout, or usage limit is not a routing failure: report it apart.
+    const error = !route && code !== 0;
+    return { prompt: c.prompt, reply: out.trim(), error, ...(error ? { pass: false, why: out.trim().split("\n")[0] } : score(c, route)) };
+  });
+  const results = cases.map((c) => {
+    const mine = done.filter((r) => r.prompt === c.prompt);
+    const t = tally(mine);
+    const why = [...new Set(mine.filter((r) => !r.pass).map((r) => r.why).filter(Boolean))].join("; ");
+    console.log(`${t.counted === 0 ? "ERROR" : t.pass ? "PASS " : "FAIL "} ${t.passes}/${t.counted} ${c.prompt}${why ? `  (${why})` : ""}`);
+    return { ...c, ...t, runs: mine };
+  });
+  const errored = results.filter((r) => r.counted === 0).length;
   const passed = results.filter((r) => r.pass).length;
-  const errors = results.filter((r) => r.error).length;
   const log = join(tmpdir(), `bstack-route-eval-${Date.now()}.json`);
   writeFileSync(log, JSON.stringify(results, null, 2));
-  console.log(`\n${passed}/${results.length - errors} routed correctly${errors ? `, ${errors} errored (not scored)` : ""}. Replies: ${log}`);
-  process.exitCode = errors ? 2 : passed === results.length ? 0 : 1;
+  console.log(`\n${passed}/${results.length - errored} routed correctly on every run (${runs} run${runs === 1 ? "" : "s"} each)${errored ? `, ${errored} errored (not scored)` : ""}. Replies: ${log}`);
+  process.exitCode = errored ? 2 : passed === results.length ? 0 : 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));
