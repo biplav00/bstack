@@ -589,6 +589,11 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   assert.equal(out.scoreOutput(brief, "Done when: 3 green runs").pass, true);
   assert.deepEqual(out.scoreOutput(brief, "Understood as: x. Done when: y").missing, ["not: understood as"]);
   for (const s of ["biplav-mode", "sharpen", "review-tests"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
+  const r = (pass, error = false) => ({ pass, error });
+  assert.deepEqual(out.tally([r(true), r(true)]), { passes: 2, counted: 2, errors: 0, pass: true });
+  assert.equal(out.tally([r(true), r(false)]).pass, false, "one failed run fails the case");
+  assert.deepEqual(out.tally([r(true), r(false, true)]), { passes: 1, counted: 1, errors: 1, pass: true });
+  assert.equal(out.tally([r(false, true)]).pass, false, "a case with only errored runs does not pass");
 });
 
 test("learn asks project or global for learned rules, and the curator suggests a scope", () => {

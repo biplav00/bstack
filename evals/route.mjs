@@ -42,9 +42,9 @@ export function score(c, route) {
 const ask = (prompt, model) => runClaude(`/bstack:biplav-mode ${prompt}${ASK}`, model);
 
 /** Run headless Claude with the plugin loaded, no edit tools, in an empty temp folder. */
-export function runClaude(fullPrompt, model) {
+export function runClaude(fullPrompt, model, pluginDir = plugin) {
   const cwd = mkdtempSync(join(tmpdir(), "bstack-eval-"));
-  const args = ["-p", fullPrompt, "--plugin-dir", plugin, "--disallowedTools", "Bash", "Write", "Edit", "NotebookEdit"];
+  const args = ["-p", fullPrompt, "--plugin-dir", pluginDir, "--disallowedTools", "Bash", "Write", "Edit", "NotebookEdit"];
   if (model) args.push("--model", model);
   return new Promise((done) => {
     const p = spawn("claude", args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
