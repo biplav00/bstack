@@ -414,6 +414,13 @@ test("bstack-learn: reports need the pending line and can be marked done", () =>
   assert.equal(runCli(["report", "done", "/etc/passwd"], sb.env).status, 1);
 });
 
+test("slug: Windows drive letters and backslashes become dashes, like Claude Code's project folders", async () => {
+  const { slug } = await import("../hooks/lib.mjs");
+  assert.equal(slug("C:\\Users\\me\\my.project"), "C--Users-me-my-project");
+  assert.equal(slug("C:/Users/me/my.project"), "C--Users-me-my-project");
+  assert.equal(slug("/Users/me/my.project"), "-Users-me-my-project");
+});
+
 test("bstack-learn: digest reads past transcripts and finds failures", () => {
   const sb = sandbox();
   const slugDir = sb.project.replace(/[/.]/g, "-");

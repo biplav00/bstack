@@ -18,8 +18,8 @@ export function dataRoot() {
   return hit ? join(d, hit) : join(HOME, ".claude", "bstack");
 }
 
-/** Same scheme Claude Code uses for ~/.claude/projects/<slug>. */
-export const slug = (dir) => dir.replace(/[/.]/g, "-");
+/** Same scheme Claude Code uses for ~/.claude/projects/<slug>. Windows: `C:\a.b` → `C--a-b`. */
+export const slug = (dir) => dir.replace(/[\\/:.]/g, "-");
 
 export function projectDir(input) {
   return process.env.BSTACK_PROJECT || process.env.CLAUDE_PROJECT_DIR || findProject(input?.cwd || process.cwd());
