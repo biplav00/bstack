@@ -1,6 +1,6 @@
 // UserPromptSubmit: capture human feedback (corrections, explicit lessons) into the per-project inbox.
 // This is the capture half of the loop. /bstack:reflect and /bstack:dream do the learning.
-import { appendSignal, emit, enabled, isMain, paths, projectDir, readInput, truncate } from "./lib.mjs";
+import { appendSignal, emit, enabled, isMain, paths, projectDir, readInput, truncate, warn } from "./lib.mjs";
 
 const EXPLICIT = /^\s*(learn|remember|lesson|rule)\s*[:!]\s*/i;
 
@@ -49,7 +49,8 @@ if (isMain(import.meta.url)) {
       text: truncate(hit.text, 1500),
     });
     emit({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: contextFor(hit, entry.id) } });
-  } catch {
+  } catch (e) {
+    warn("capture-feedback could not save feedback", e);
     process.exit(0);
   }
 }

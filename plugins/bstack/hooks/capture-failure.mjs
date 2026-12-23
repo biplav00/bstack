@@ -1,7 +1,7 @@
 // PostToolUseFailure: log tool failures as weak signals. One failure is noise.
 // The curator promotes a pattern only when it repeats across sessions. For QA work this finds
 // environment facts, such as a test command that needs a given Node version or a missing env variable.
-import { appendSignal, enabled, isMain, paths, projectDir, readInput, readJsonl, truncate } from "./lib.mjs";
+import { appendSignal, enabled, isMain, paths, projectDir, readInput, readJsonl, truncate, warn } from "./lib.mjs";
 
 const IGNORE = [/interrupt/i, /user (rejected|denied|declined)/i, /permission/i, /\[bstack guard\]/];
 // A test run that fails its assertions is normal QA work, not something to learn.
@@ -37,6 +37,8 @@ if (isMain(import.meta.url)) {
       text: truncate(String(input.error), 800),
     };
     if (!isRepeat(readJsonl(p.inbox), entry)) appendSignal(p, entry);
-  } catch {}
+  } catch (e) {
+    warn("capture-failure could not save the failure", e);
+  }
   process.exit(0);
 }
