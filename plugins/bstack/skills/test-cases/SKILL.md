@@ -18,6 +18,17 @@ Read the ticket, spec, or screen. List:
 
 Ask the user about the unknowns. Ask all questions in one message. Do not guess a rule.
 
+## Step 1b: Read the code, if you have it
+
+When the feature's code is in this repository (or the user gives it), read it before you design the cases. Look for what the ticket does not say:
+
+- validation rules, limits, and allowed values
+- branches and states (`if`, `switch`, feature flags, roles)
+- error codes and messages
+- calls to other services that can fail
+
+Each new case from the code gets `[code]` at the end of its title. The code shows what the product does, not what it must do, so its expected result comes from the ticket or the user. If neither says, write `unconfirmed` and add the question to **Open questions**. Never copy the code's behavior into the expected result: that turns a bug into a passing test.
+
 ## Step 2: Design the cases
 
 Use the techniques in the `test-structure` skill: equivalence classes, boundary values, negative cases, state transitions, and permissions. Cover:
@@ -51,7 +62,7 @@ After the table, add:
 
 - **Open questions**: the unknowns from Step 1.
 - **Out of scope**: what you did not cover and why.
-- **Coverage**: the number of cases for each priority and level.
+- **Coverage**: the number of cases for each priority and level, and how many came from the code.
 
 ## Step 4: Stop and wait
 
