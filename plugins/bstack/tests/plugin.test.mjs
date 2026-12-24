@@ -581,6 +581,7 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   for (const c of cases) {
     assert.ok(skills.includes(c.skill), `unknown skill ${c.skill}`);
     for (const re of [...c.must, ...(c.mustNot ?? [])]) new RegExp(re, "i");
+    assert.ok(!c.judge || (Array.isArray(c.judge) && c.judge.every((j) => typeof j === "string" && j)), `bad judge in ${c.name}`);
   }
   const c = { must: ["\\b17\\b", "empty"] };
   assert.deepEqual(out.scoreOutput(c, "| TC1 | age 17 | error |\n| TC2 | empty age |"), { pass: true, missing: [] });
@@ -589,6 +590,12 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   assert.equal(out.scoreOutput(brief, "Done when: 3 green runs").pass, true);
   assert.deepEqual(out.scoreOutput(brief, "Understood as: x. Done when: y").missing, ["not: understood as"]);
   for (const s of ["biplav-mode", "sharpen", "review-tests"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
+  const jp = out.judgePrompt({ prompt: "P", judge: ["first", "second"] }, "R");
+  assert.ok(jp.includes("1. first\n2. second") && jp.includes("<<<\nR\n>>>"));
+  assert.deepEqual(out.parseVerdict("Looks fine.\nVERDICT: pass"), { pass: true, why: "" });
+  assert.deepEqual(out.parseVerdict("**VERDICT: fail: 2: 61 shows the under-18 message**"), { pass: false, why: "2: 61 shows the under-18 message" });
+  assert.equal(out.parseVerdict("VERDICT: fail: 1\nVERDICT: pass").pass, true, "the last verdict counts");
+  assert.equal(out.parseVerdict("no verdict here"), null);
   const r = (pass, error = false) => ({ pass, error });
   assert.deepEqual(ev.tally([r(true), r(true)]), { passes: 2, counted: 2, errors: 0, pass: true });
   assert.equal(ev.tally([r(true), r(false)]).pass, false, "one failed run fails the case");
