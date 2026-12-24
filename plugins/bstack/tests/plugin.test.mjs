@@ -385,7 +385,7 @@ test("init skill does not touch the team's CLAUDE.md or tell the user to commit 
 
 // ---- mutation check ----
 const mut = await import("../scripts/mutate.mjs");
-import { readdirSync as lsDir, utimesSync } from "node:fs";
+import { readdirSync as lsDir, symlinkSync, utimesSync } from "node:fs";
 
 test("mutate: findMutants skips strings, comments, and imports; applyMutant changes one spot", () => {
   const src = [
@@ -504,6 +504,43 @@ test("mutate: links nested node_modules (monorepos) and skips native build cache
   assert.equal(r.baseline, "pass", r.output);
   assert.equal(r.survived, 0, JSON.stringify(r.mutants));
   assert.ok(existsSync(join(dir, "ios", "Pods", "huge.bin")), "the real project keeps its files");
+});
+
+test("mutate: links into the project point at the copy, and a file linked from outside is refused", () => {
+  const dir = mutProject({ strong: true });
+  const real = join(dir, "price.mjs");
+  mkdirSync(join(dir, "src"));
+  mkdirSync(join(dir, "node_modules", "@x"), { recursive: true });
+  mkdirSync(join(dir, "packages", "core"), { recursive: true });
+  writeFileSync(join(dir, "packages", "core", "package.json"), '{ "name": "@x/core", "type": "module", "exports": "./a.js" }');
+  writeFileSync(join(dir, "packages", "core", "a.js"), "export const same = (a, b) => a === b;\n");
+  symlinkSync("../../packages/core", join(dir, "node_modules", "@x", "core"));
+  symlinkSync("../price.mjs", join(dir, "src", "price.mjs"));
+  writeFileSync(join(dir, "ws.mjs"), 'import { same } from "@x/core";\nif (!same(1, 1)) process.exit(1);\n');
+  const ws = mut.mutationCheck({ project: dir, cmd: "node ws.mjs", files: ["packages/core/a.js"] });
+  assert.deepEqual([ws.baseline, ws.score], ["pass", 100], "a workspace package must resolve to the copy");
+
+  // The command fails if the real file ever differs from its original text.
+  const before = readFileSync(real, "utf8");
+  const log = join(dir, "seen.log");
+  const linked = mut.mutationCheck({ project: dir, cmd: `cat "${real}" >> "${log}"; node check.mjs`, files: ["src/price.mjs"], max: 50 });
+  assert.equal(linked.score, 100, JSON.stringify(linked));
+  assert.equal(readFileSync(log, "utf8"), before.repeat(linked.mutants.length + 1), "the real file must not change during a run");
+
+  const outside = join(mkdtempSync(join(tmpdir(), "bstack-outside-")), "b.mjs");
+  writeFileSync(outside, "export const b = true;\n");
+  symlinkSync(outside, join(dir, "b.mjs"));
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["b.mjs"] }).error, /outside the project/);
+});
+
+test("mutate: a timeout also stops the programs the command started", { skip: process.platform === "win32" }, async () => {
+  const dir = mutProject({ strong: true });
+  const pidFile = join(dir, "pid");
+  const r = mut.mutationCheck({ project: dir, cmd: `sleep 60 & echo $! > "${pidFile}"; wait`, files: ["price.mjs"], timeoutSec: 1 });
+  assert.equal(r.baseline, "timeout");
+  await new Promise((done) => setTimeout(done, 200));
+  const state = spawnSync("ps", ["-o", "stat=", "-p", readFileSync(pidFile, "utf8").trim()], { encoding: "utf8" }).stdout.trim();
+  assert.ok(state === "" || state.startsWith("Z"), `child still runs: ${state}`);
 });
 
 test("mutate: stops inside the time budget and removes stale copies", () => {

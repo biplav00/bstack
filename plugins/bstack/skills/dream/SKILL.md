@@ -1,19 +1,18 @@
 ---
 name: dream
-description: Offline self-review of past sessions. Reads recent Claude Code transcripts, fix and revert commits, and PR review comments of this project for repeated mistakes, repeated corrections, and test procedures that keep being rediscovered. Writes playbooks and a report of proposals for /bstack:reflect. Use between tasks or on a schedule, not during active work.
+description: Offline self-review of past sessions. Reads recent Claude Code transcripts, fix and revert commits, and PR review comments of this project for repeated mistakes, repeated corrections, and test procedures that keep being rediscovered. Writes a report of proposals, with playbook drafts, for /bstack:reflect. Use between tasks or on a schedule, not during active work.
 argument-hint: "[days=14]"
 disable-model-invocation: true
 context: fork
-allowed-tools: Read Grep Glob Write Bash(bstack-learn *) Bash(git show *)
+allowed-tools: Read Grep Glob Bash(bstack-learn where *) Bash(bstack-learn digest *) Bash(bstack-learn history *) Bash(bstack-learn list *) Bash(bstack-learn report save *) Bash(git show *)
 ---
 
 # /bstack:dream
 
 You run in a forked context and cannot ask the user anything.
-- You may write playbooks to this project's `.claude/playbooks/` only.
-- Everything else is a proposal: lint rules, guards, rules, conventions. Put these in the report. `/bstack:reflect` gets the user's approval.
+- Everything you find is a proposal: playbooks, lint rules, guards, rules, conventions. Put it in the report. Write no other file. `/bstack:reflect` gets the user's approval.
 
-Every `bstack-learn` call takes `--data "${CLAUDE_PLUGIN_DATA}"`. In this text, `L` means that command.
+Every `bstack-learn` call ends with `--data "${CLAUDE_PLUGIN_DATA}"`, after the subcommand. In this text, `L <subcommand>` means that full command.
 The arguments are `$ARGUMENTS`. A number is the day window (default 14).
 
 If `.bstack/config.json` is missing, say "Run /bstack:init first." and stop.
@@ -36,7 +35,7 @@ If `.bstack/config.json` is missing, say "Run /bstack:init first." and stop.
 Ignore one-time task details, anything already covered, and anything with secrets or personal data.
 
 ## 3. Write
-- **Playbooks:** `.claude/playbooks/<slug>.md`, in this shape:
+- **Playbook drafts:** put the full text in the report, with its target path `.claude/playbooks/<slug>.md`, in this shape:
   ```
   ---
   when: <one line: the task that must trigger this playbook>
@@ -46,7 +45,7 @@ Ignore one-time task details, anything already covered, and anything with secret
   ## Pitfalls     (what went wrong before)
   ## Source sessions
   ```
-  If a playbook already covers it, update that file. Do not make a copy.
+  If a playbook already covers it, propose a change to that file. Do not make a copy.
 - **Report:** pipe it to `L report save` with a heredoc. The first line must be exactly `status: pending`:
   ```
   status: pending
@@ -54,9 +53,9 @@ Ignore one-time task details, anything already covered, and anything with secret
   ## Proposed checks      (ESLint rules and guards. Each: the exact rule or `bstack-learn guards add …` command, and evidence)
   ## Proposed rules       (each: rule text, target, evidence: session ids, commit hashes, or PR numbers, with dates)
   ## Proposed conventions (project facts for .bstack/conventions.md)
-  ## Playbooks written
+  ## Proposed playbooks   (each: target path, full text, evidence)
   ## Noticed, not acted on
   ```
 
 ## 4. Return
-Write 3 to 5 lines: sessions, commits, and review comments scanned, playbooks written or updated, number of proposals, and the report path. Say that `/bstack:reflect` reviews the proposals.
+Write 3 to 5 lines: sessions, commits, and review comments scanned, playbooks proposed, number of proposals, and the report path. Say that `/bstack:reflect` reviews the proposals.

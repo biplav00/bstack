@@ -2,7 +2,7 @@
 // a fake data folder, and a fake project, so no test touches the real ~/.claude.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -243,7 +243,83 @@ test("session-start: silent in a project without bstack, and after a compact", (
   assert.equal(run(hook("session-start"), { source: "compact", cwd: on.project }, on.env).stdout, "");
 });
 
+test("guard-bash: git options, several rm targets, and folders outside the project do not get past", () => {
+  const p = { project: "/work/app" };
+  const d = (c, extra) => bash.check(c, { ...p, ...extra })?.decision ?? null;
+  for (const c of ["rm -rf build /", "rm -rf -- /", "rm -rf ../..", "rm -rf ../../*", "sudo rm -fr dist ~/", "ls\nrm -rf /"]) assert.equal(d(c), "deny", c);
+  for (const c of ["rm -rf ~/Documents", "rm -rf /Users/someone", 'rm -rf "$HOME"/Documents', "rm -rf ../other", "git -C sub push --force", "git push \\\n  --force", 'git -C "a b" reset --hard', "git reset HEAD~1 --hard", "git -c a=b clean -d -f", "git --no-pager branch -D x"]) assert.equal(d(c), "ask", c);
+  for (const c of ["rm -rf /work/app/dist", "rm -rf /tmp/x", "rm -rf dist 2>/dev/null", "rm -rf dist > /dev/null 2>&1", "rm -f /etc/x.log", "docker run --rm -v /etc:/etc x", "rm notes.md"]) assert.equal(d(c), null, c);
+  assert.equal(d("rm -rf ../dist", { cwd: "/work/app/pkg" }), null, "a parent path that stays in the project");
+});
+
+test("guard-bash: a flag on another line or inside a message is not a match", () => {
+  for (const c of ["git commit -m 'x'\ngrep -n foo a.txt", "git push origin main\nrm -f x.txt", 'git commit -m "docs: explain --no-verify"', "git commit -mfin", "git log --grep commit -n 5", "npx jest\nsort -u x"]) assert.equal(bash.check(c, {}), null, c);
+  for (const c of ["git -C sub commit -n -m x", "git commit -anm x", "git commit \\\n --no-verify -m x"]) assert.equal(bash.check(c, {})?.decision, "deny", c);
+});
+
+test("guard-files: chained and Jest forms of only and skip", () => {
+  const d = (text) => files.checkContent("/app/e2e/a.e2e.ts", text)?.decision ?? null;
+  for (const t of ["fit('x'", "fdescribe('x'", "test.describe.serial.only('x'", "it.only.each([1])"]) assert.equal(d(t), "deny", t);
+  for (const t of ["xtest('x'", "it.skip.each([1])", "test.describe.skip('x'"]) assert.equal(d(t), "ask", t);
+  for (const t of ["chart.fit()", "benefit(1)", "test.describe.configure({})", "test.each([1])('x'"]) assert.equal(d(t), null, t);
+});
+
+const git = (dir, ...args) => assert.equal(spawnSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", ...args]).status, 0, args.join(" "));
+
+test("worktree: hooks and CLI use the bstack files of the main checkout", () => {
+  const sb = sandbox();
+  git(sb.project, "init", "-q");
+  git(sb.project, "commit", "-q", "--allow-empty", "-m", "x");
+  const wt = join(sb.dir, "wt");
+  git(sb.project, "worktree", "add", "-q", wt);
+  for (const env of [{ ...sb.env, CLAUDE_PROJECT_DIR: wt }, { ...sb.env, CLAUDE_PROJECT_DIR: "" }]) {
+    const r = run(hook("guard-bash"), { tool_input: { command: "git push --force" }, cwd: wt }, env);
+    assert.match(r.stdout, /"ask"/);
+  }
+  const env = { ...sb.env, CLAUDE_PROJECT_DIR: wt };
+  assert.match(run(hook("session-start"), { source: "startup", cwd: wt }, env).stdout, /This is a git worktree/);
+  const where = JSON.parse(runCli(["where"], env).stdout);
+  assert.equal(where.project, wt);
+  assert.equal(realpathSync(where.guards.replace(/ \(missing\)$/, "").replace(/\/guards\.json$/, "")), realpathSync(join(sb.project, ".bstack")));
+  const plain = sandbox({ initialized: false });
+  git(plain.project, "init", "-q");
+  assert.equal(run(hook("guard-bash"), { tool_input: { command: "git push --force" }, cwd: plain.project }, plain.env).stdout, "");
+});
+
+test("hooks run when the plugin folder is behind a symlink", () => {
+  const sb = sandbox();
+  symlinkSync(root, join(sb.dir, "linked"));
+  const r = run(join(sb.dir, "linked", "hooks", "guard-bash.mjs"), { tool_input: { command: "git push --force" }, cwd: sb.project }, sb.env);
+  assert.match(r.stdout, /"ask"/);
+});
+
+test("skills never pre-approve every bstack-learn command: mutate --cmd runs any shell command", () => {
+  for (const s of ["dream", "reflect", "help"]) {
+    const allowed = readFileSync(join(root, "skills", s, "SKILL.md"), "utf8").match(/^allowed-tools:.*$/m)[0];
+    assert.doesNotMatch(allowed, /bstack-learn( \*|:|\)| mutate)/, s);
+  }
+});
+
 // ---------- CLI ----------
+test("bstack-learn: guards add refuses a broken guards.json and leaves it as it is", () => {
+  const sb = sandbox();
+  const file = join(sb.project, ".bstack", "guards.json");
+  const text = '[{"tool":"bash","pattern":"a","decision":"deny","reason":"r"},]';
+  writeFileSync(file, text);
+  const r = runCli(["guards", "add", "--tool", "bash", "--pattern", "b", "--decision", "deny", "--reason", "r"], sb.env);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /not a valid JSON list/);
+  assert.equal(readFileSync(file, "utf8"), text);
+});
+
+test("bstack-learn: two reports in one minute are both kept", () => {
+  const sb = sandbox();
+  const save = (t) => runCli(["report", "save"], sb.env, `status: pending\n${t}`).stdout.trim();
+  const [a, b] = [save("one"), save("two")];
+  assert.notEqual(a, b);
+  assert.match(readFileSync(a, "utf8"), /one/);
+});
+
 test("bstack-learn: archive moves signals out of the inbox", () => {
   const sb = sandbox();
   seed(sb, "correction", "No, stop");
@@ -556,5 +632,29 @@ test("lint hook: does nothing in a project without bstack, even when lint fails"
 
 test("lint hook: ESLint crash (exit 2) does not block", () => {
   const dir = lintProject(2, "config error");
-  assert.equal(runLint(join(dir, "tests", "a.spec.ts")).status, 0);
+  const r = runLint(join(dir, "tests", "a.spec.ts"));
+  assert.equal(r.status, 0);
+  assert.match(JSON.parse(r.stdout).systemMessage, /could not run/);
+});
+
+test("lint hook: missing ESLint is a notice, not a lint failure; a parent install is found", () => {
+  const dir = lintProject(1, "boom");
+  rmSync(join(dir, "node_modules"), { recursive: true });
+  const r = runLint(join(dir, "tests", "a.spec.ts"));
+  assert.equal(r.status, 0);
+  assert.match(JSON.parse(r.stdout).systemMessage, /not installed/);
+  const mono = lintProject(1, "boom");
+  put(mono, "apps/web/eslint.config.mjs", "export default []");
+  put(mono, "apps/web/a.spec.ts", "test('a')");
+  assert.equal(runLint(join(mono, "apps", "web", "a.spec.ts")).status, 2);
+});
+
+test("lint hook: runs in a git worktree of a project with bstack", () => {
+  const dir = lintProject(1, "boom");
+  git(dir, "init", "-q");
+  git(dir, "add", "eslint.config.mjs", "tests", "node_modules");
+  git(dir, "commit", "-q", "-m", "x");
+  const wt = join(mkdtempSync(join(tmpdir(), "bstack-lintwt-")), "wt");
+  git(dir, "worktree", "add", "-q", wt);
+  assert.equal(runLint(join(wt, "tests", "a.spec.ts")).status, 2);
 });

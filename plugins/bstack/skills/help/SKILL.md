@@ -2,7 +2,7 @@
 name: help
 description: Show how to use bstack, with the commands, the normal workflows, and the status of the current project.
 disable-model-invocation: true
-allowed-tools: Read Bash(bstack-learn *)
+allowed-tools: Read Bash(bstack-learn stats *) Bash(bstack-learn update status *)
 ---
 
 # /bstack:help
@@ -12,8 +12,8 @@ Show the user how to use bstack. Use the text below. Keep it short. Do not add e
 ## Step 1: Check the project status (silent)
 
 - Read `.bstack/config.json` in the current project.
-- If it exists, run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" stats` to see how many feedback signals are pending.
-- Run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" update status` to see the installed version and the newest known version.
+- If it exists, run `bstack-learn stats --data "${CLAUDE_PLUGIN_DATA}"` to see how many feedback signals are pending.
+- Run `bstack-learn update status --data "${CLAUDE_PLUGIN_DATA}"` to see the installed version and the newest known version.
 
 ## Step 2: Show this guide
 

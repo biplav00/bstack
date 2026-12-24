@@ -2,9 +2,9 @@
 // A test suite that still passes after a break is weak. The real project is never changed.
 // Zero dependencies. Node >= 20.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /** Each operator breaks one thing. All results are still valid syntax. */
 export const OPERATORS = [
@@ -72,8 +72,39 @@ export function pick(candidates, max) {
 }
 
 function runCmd(cmd, cwd, timeoutMs) {
-  const r = spawnSync(cmd, { cwd, shell: true, encoding: "utf8", timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024, env: { ...process.env, CI: "1" } });
+  // Own process group: the timeout stops only the shell, so the programs it started are killed below.
+  // shortcut: if bstack-learn itself is killed, the current test run finishes alone; use async spawn with signal handlers if that hurts.
+  const detached = process.platform !== "win32";
+  const r = spawnSync(cmd, { cwd, shell: true, detached, encoding: "utf8", timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024, env: { ...process.env, CI: "1" } });
+  if (r.error && r.pid && detached) {
+    try {
+      process.kill(-r.pid, "SIGKILL");
+    } catch {}
+  }
   return { ok: r.status === 0, timedOut: r.error?.code === "ETIMEDOUT", tail: `${r.stdout ?? ""}${r.stderr ?? ""}`.trim().split("\n").slice(-6).join("\n") };
+}
+
+/** Recreate a symlink in the copy. A target inside the project points at the copy, so tests see the mutated file. */
+function link(src, dest, root, tmp) {
+  let real;
+  try {
+    real = realpathSync(src);
+  } catch {
+    return; // dangling link
+  }
+  const rel = relative(root, real);
+  const inside = !rel.startsWith("..") && !isAbsolute(rel) && !rel.split(sep).includes("node_modules");
+  symlinkSync(inside && existsSync(join(tmp, rel)) ? join(tmp, rel) : real, dest);
+}
+
+/** Link each package on its own: workspace packages are links back into the project. */
+function linkModules(src, dest, root, tmp) {
+  mkdirSync(dest);
+  for (const name of readdirSync(src)) {
+    const [from, to] = [join(src, name), join(dest, name)];
+    if (name.startsWith("@")) linkModules(from, to, root, tmp);
+    else link(from, to, root, tmp);
+  }
 }
 
 /** Remove copies left by a run that was killed (for example by the Bash tool timeout), so `finally` never ran. */
@@ -110,17 +141,25 @@ export function mutationCheck({ project, cmd, files, max = 8, timeoutSec = 120, 
   const started = Date.now();
   const tmp = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
   try {
+    const realRoot = realpathSync(root);
+    const realTmp = realpathSync(tmp);
     const links = [];
+    const modules = [];
     cpSync(root, tmp, {
       recursive: true,
       filter: (src, dest) => {
         const name = basename(src);
-        if (name === "node_modules") return links.push([src, dest]) && false;
+        if (name === "node_modules") return modules.push([src, dest]) && false;
+        if (src !== root && lstatSync(src).isSymbolicLink()) return links.push([src, dest]) && false;
         return !SKIP_DIRS.has(name) && !SKIP_COPY.has(name) && !NATIVE_BUILD.test(relative(root, src));
       },
     });
     // Link every node_modules, not only the root one: monorepo packages have their own.
-    for (const [src, dest] of links) symlinkSync(src, dest, "dir");
+    for (const [src, dest] of modules) linkModules(src, dest, realRoot, realTmp);
+    for (const [src, dest] of links) link(src, dest, realRoot, realTmp);
+    for (const r of rels) {
+      if (!realpathSync(join(tmp, r)).startsWith(realTmp + sep)) return { error: `${r} is a link to a file outside the project, so a mutation would change the real file` };
+    }
     const budgetMs = budgetSec * 1000;
     const timeoutMs = Math.min(timeoutSec * 1000, budgetMs);
 

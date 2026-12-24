@@ -1,7 +1,7 @@
 // Shared helpers for bstack hooks and the `bstack-learn` CLI. Zero dependencies. Node >= 20.
 // The learning loop is limited to project scope. See the README for the design.
 import { randomUUID } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -42,31 +42,46 @@ export function projectDir(input) {
   return process.env.BSTACK_PROJECT || process.env.CLAUDE_PROJECT_DIR || findProject(input?.cwd || process.cwd());
 }
 
-/** Nearest folder with .bstack/config.json, from `start` up to the git root. Falls back to `start`.
+const hasConfig = (dir) => existsSync(join(dir, ".bstack", "config.json"));
+
+/** Folder that holds the bstack files: the project itself, or the same folder in the main checkout when
+ * `project` is in a git worktree. The files are kept out of git, so a new worktree does not have them. */
+export function setupDir(project) {
+  if (hasConfig(project)) return project;
+  const hit = findExclude(project);
+  const gitDir = hit && dirname(dirname(hit.file));
+  if (!gitDir || basename(gitDir) !== ".git") return project;
+  const main = join(dirname(gitDir), relative(hit.root, resolve(project)));
+  return hasConfig(main) ? main : project;
+}
+
+/** Nearest folder with .bstack/config.json (see setupDir), from `start` up to the git root. Falls back to `start`.
  * Bash commands get no CLAUDE_PROJECT_DIR, and Claude's `cd` persists, so the CLI may start in a subfolder. */
 export function findProject(start) {
   for (let dir = resolve(start); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, ".bstack", "config.json"))) return dir;
+    if (hasConfig(setupDir(dir))) return dir;
     if (existsSync(join(dir, ".git")) || dirname(dir) === dir) return resolve(start);
   }
 }
 
 export function paths(project = projectDir()) {
   const root = dataRoot();
-  const base = join(root, "projects", slug(project));
+  const home = setupDir(project);
+  const base = join(root, "projects", slug(home));
   return {
     project,
+    home,
     root,
     base,
     inbox: join(base, "inbox.jsonl"),
     archive: join(base, "archive.jsonl"),
     dreams: join(base, "dreams"),
     evidence: join(base, "evidence"),
-    config: join(project, ".bstack", "config.json"),
-    conventions: join(project, ".bstack", "conventions.md"),
-    guards: join(project, ".bstack", "guards.json"),
-    rules: join(project, ".claude", "rules", "bstack-learned.md"),
-    playbooks: join(project, ".claude", "playbooks"),
+    config: join(home, ".bstack", "config.json"),
+    conventions: join(home, ".bstack", "conventions.md"),
+    guards: join(home, ".bstack", "guards.json"),
+    rules: join(home, ".claude", "rules", "bstack-learned.md"),
+    playbooks: join(home, ".claude", "playbooks"),
     transcripts: join(HOME, ".claude", "projects", slug(project)),
   };
 }
@@ -86,13 +101,13 @@ export function writeJson(file, value) {
 
 /** bstack is set up in this project (/bstack:init made .bstack/config.json). Guards and lint need only this. */
 export function installed(project) {
-  const cfg = readJson(join(project, ".bstack", "config.json"), null);
+  const cfg = readJson(join(setupDir(project), ".bstack", "config.json"), null);
   return !!cfg && typeof cfg === "object";
 }
 
 /** The learning loop (failure capture, session notice) runs only if bstack is set up and learn.hook is not turned off. */
 export function enabled(project) {
-  return installed(project) && readJson(join(project, ".bstack", "config.json"), {})?.learn?.hook !== false;
+  return installed(project) && readJson(join(setupDir(project), ".bstack", "config.json"), {})?.learn?.hook !== false;
 }
 
 /** Hook JSON from stdin. Gives up after `ms` if stdin never closes, so a hook can't hang until Claude's timeout. */
@@ -193,8 +208,14 @@ export function firstMatch(rules, subject) {
   return null;
 }
 
-/** True when the module is run directly (not imported by tests). */
-export const isMain = (metaUrl) => metaUrl === pathToFileURL(process.argv[1] ?? "").href;
+/** True when the module is run directly (not imported by tests). Node resolves links in metaUrl, so resolve argv too. */
+export const isMain = (metaUrl) => {
+  try {
+    return metaUrl === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+};
 
 // ---- keep bstack files out of git ----
 // bstack is a personal tool. Its files go in `.git/info/exclude` (local, never committed), so the

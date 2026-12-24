@@ -4,8 +4,9 @@ import { basename } from "node:path";
 import { customGuards, firstMatch, installed, isMain, paths, preToolDecision, projectDir, readInput } from "./lib.mjs";
 
 const TEST_FILE = /\.(spec|e2e|test|cy)\.(ts|tsx|js|jsx|mjs)$/;
-const FOCUSED = /\b(test|it|describe)\.only\s*\(/;
-const SKIPPED = /\b(test|it|describe)\.(skip|fixme)\s*\(|\bx(it|describe)\s*\(/;
+// Also chained and Jest forms: test.describe.serial.only(), it.only.each(), fit(), xtest(). Not page.fit().
+const FOCUSED = /\b(test|it|describe)(\.\w+)*\.only\s*[(.`]|(?<![.\w])f(it|describe)(\.\w+)*\s*[(`]/;
+const SKIPPED = /\b(test|it|describe)(\.\w+)*\.(skip|fixme)\s*[(.`]|(?<![.\w])x(it|describe|test)(\.\w+)*\s*[(`]/;
 
 export function builtin(p) {
   return [

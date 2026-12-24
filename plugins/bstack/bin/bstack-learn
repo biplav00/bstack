@@ -53,6 +53,23 @@ const die = (msg) => {
 };
 const [cmd, sub] = pos;
 
+/** The learned guards. Stops on a broken file: treating it as empty would overwrite every guard in it. */
+function readGuards() {
+  if (!existsSync(p.guards)) return [];
+  const list = readJson(p.guards, null);
+  return Array.isArray(list) ? list : die(`${p.guards} is not a valid JSON list. Fix it first`);
+}
+
+/** Write a new file named after the minute. Adds -2, -3, ... so it never overwrites one. */
+function saveNew(dir, suffix, body) {
+  mkdirSync(dir, { recursive: true });
+  const name = `${new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16)}${suffix}`;
+  let file = join(dir, `${name}.md`);
+  for (let n = 2; existsSync(file); n++) file = join(dir, `${name}-${n}.md`);
+  writeFileSync(file, body);
+  return file;
+}
+
 const RULES_HEADER = `# bstack learned rules
 
 Made by /bstack:reflect from real feedback in this project. Claude Code loads this file in every session.
@@ -210,7 +227,7 @@ switch (cmd) {
   }
   case "guards": {
     if (sub === "list") {
-      console.log(JSON.stringify(readJson(p.guards, []), null, 2));
+      console.log(JSON.stringify(readGuards(), null, 2));
       break;
     }
     if (sub === "test") {
@@ -238,7 +255,7 @@ switch (cmd) {
     } catch (e) {
       die(`invalid regex: ${e.message}`);
     }
-    const list = readJson(p.guards, []);
+    const list = readGuards();
     if (list.some((g) => g.tool === tool && g.pattern === pattern)) die(`guard already exists in ${p.guards}`);
     list.push({ tool, pattern, decision, reason, added: new Date().toISOString().slice(0, 10), ...(opts.signals ? { signals: opts.signals } : {}) });
     writeJson(p.guards, list);
@@ -260,11 +277,7 @@ switch (cmd) {
     if (sub === "save") {
       const body = readFileSync(0, "utf8");
       if (!body.startsWith("status: pending")) die("report must start with the line `status: pending`");
-      mkdirSync(dir, { recursive: true });
-      const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16);
-      const file = join(dir, `${stamp}.md`);
-      writeFileSync(file, body);
-      console.log(file);
+      console.log(saveNew(dir, "", body));
     } else if (sub === "list") {
       const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => join(dir, f)) : [];
       const rows = files.filter((f) => !opts.pending || readFileSync(f, "utf8").startsWith("status: pending"));
@@ -282,13 +295,8 @@ switch (cmd) {
     if (sub === "save") {
       const body = readFileSync(0, "utf8");
       if (!body.trim()) die("evidence save needs the run log on stdin");
-      mkdirSync(dir, { recursive: true });
-      const stamp = new Date().toISOString().replace(/[:T]/g, "-").slice(0, 16);
       const name = (opts.title || "run").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "run";
-      let file = join(dir, `${stamp}-${name}.md`);
-      for (let n = 2; existsSync(file); n++) file = join(dir, `${stamp}-${name}-${n}.md`);
-      writeFileSync(file, body);
-      console.log(file);
+      console.log(saveNew(dir, `-${name}`, body));
     } else if (sub === "list") {
       const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md")).sort().map((f) => join(dir, f)) : [];
       const last = Number(opts.last) > 0 ? Number(opts.last) : files.length;
