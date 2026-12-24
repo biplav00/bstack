@@ -16,7 +16,7 @@ Read the requirement, the design, and the ticket list. Find out:
 - The deadline and the people involved.
 - The environments and builds.
 
-Ask in one message about any missing item.
+Ask about any missing item in one `AskUserQuestion` call, with likely answers as options and your suggestion first. Ask in chat only if no item has likely answers.
 
 ## Step 2: Write the plan
 

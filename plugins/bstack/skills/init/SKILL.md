@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Set up bstack for the project in the current folder. Do the steps in order. Do not change test code in this skill.
 
+Ask every question and approval in this skill with the `AskUserQuestion` tool, not in chat. Put your suggestion first and add "(Recommended)".
+
 ## Step 1: Detect
 
 Run the detector:
@@ -34,7 +36,7 @@ bstack has test-writing skills only for Playwright, Detox, and API tests. If the
 
 ## Step 2: Ask only what you cannot detect
 
-Ask in one message. Skip any question that the detector already answered.
+Skip any question that the detector already answered. Put the rest in one `AskUserQuestion` call. It takes up to 4 questions: if all 5 are open, ask the last one in a second call.
 
 1. Page or screen objects: do you use them? (If the detector found a pages or screens folder, do not ask.)
 2. How is test data made: API, database, UI, or seeded?
@@ -42,7 +44,7 @@ Ask in one message. Skip any question that the detector already answered.
 4. Which environment must tests run against, and how do you get the test accounts?
 5. How do you start the app on this computer, and how do you know it is ready (a URL or a log line)? Suggest the `dev` or `start` script if the detector found one. "None" is a fine answer.
 
-Give a default for each question, so the user can answer "yes" or "default".
+Give 2 to 4 options for each question, with the default first. The user can type another answer, such as a URL.
 
 ## Step 3: Write `.bstack/`
 

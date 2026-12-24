@@ -21,7 +21,7 @@ Do not fix what you cannot reproduce. Do not report what you cannot reproduce.
 
 ## Cannot reproduce
 
-Say so. Give the command you ran, how many times, and the result. Ask the user for more detail (environment, data, steps). Do not change code on a guess.
+Say so. Give the command you ran, how many times, and the result. Ask the user for more detail (environment, data, steps) in one `AskUserQuestion` call, with likely answers as options. Ask in chat only if you need something to paste, such as a log. Do not change code on a guess.
 
 ## Evidence file format
 

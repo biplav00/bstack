@@ -55,7 +55,7 @@ Under the table, show the exact text, diff, or `bstack-learn` command for each p
 
 **Scope.** Each `learned-rule` is `project` or `global`. Write the curator's suggestion in the Scope column, with `?` after it (`global?`). Suggest `global` when the rule is about the user's machine or way of working (shell, git, editor, tools) and not about this project. Every other kind is `project`: lint rules, guards, and conventions only work inside one project.
 
-End the message with one question: which proposals to apply (all, none, or a list of numbers, with edits if needed), and whether each `?` scope is right. Put both in the same question. **Do not apply anything before the user answers.**
+Then ask with one `AskUserQuestion` call: which proposals to apply (options: all, none; the user can type a list of numbers or edits), and, if any scope has a `?`, whether each `?` scope is right (options: as suggested, all project). **Do not apply anything before the user answers.**
 
 ## 4. Apply
 | Kind | What to do |
@@ -83,11 +83,11 @@ End with one line that says what changed, and which checks you proved. Example: 
 ## Review (`/bstack:reflect review`)
 1. Read the learned rules files (project and global, from `L where`), `.bstack/guards.json`, `.bstack/conventions.md`, and `.claude/playbooks/`.
 2. Find rules that say the same thing. Propose a merge.
-3. Find rules that conflict with each other or with conventions. Ask the user which is right.
+3. Find rules that conflict with each other or with conventions. Ask the user which is right with `AskUserQuestion`, with the conflicting rules as options.
 4. Find rules that an ESLint rule or a guard now covers. Propose to remove the prose rule.
 5. Find lint rules in the learned rules file that are no longer in the ESLint config.
 6. Check the sizes: the learned rules file under 40 rules, `conventions.md` under 150 lines. If longer, propose a shorter version.
-7. Show a summary. Apply changes only after approval.
+7. Show a summary. Ask for approval with `AskUserQuestion`. Apply changes only after approval.
 
 ## Safety rules
 - Never apply a permanent change before the user says yes.

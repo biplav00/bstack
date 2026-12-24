@@ -17,7 +17,7 @@ From the notes, the test output, the logs, and the screenshots, find:
 - Where: environment, build or version, platform, device or browser, user role.
 - Evidence: screenshot, video, log, trace, HTTP request and response.
 
-If a fact is missing and you cannot find it, ask in one message. Do not invent a step or a version.
+If a fact is missing and you cannot find it, ask in one `AskUserQuestion` call, with likely answers as options (for example the environment, the browser, or how often it happens). Ask in chat only if no missing fact has likely answers. Do not invent a step or a version.
 
 ## Step 2: Make the bug small
 
