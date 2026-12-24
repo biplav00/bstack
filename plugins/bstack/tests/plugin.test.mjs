@@ -589,7 +589,7 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   const brief = { must: ["done when"], mustNot: ["understood as"] };
   assert.equal(out.scoreOutput(brief, "Done when: 3 green runs").pass, true);
   assert.deepEqual(out.scoreOutput(brief, "Understood as: x. Done when: y").missing, ["not: understood as"]);
-  for (const s of ["biplav-mode", "sharpen", "review-tests"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
+  for (const s of ["biplav-mode", "sharpen", "review-tests", "test-cases", "bug-report", "playwright-tests", "api-tests", "detox-tests", "test-plan", "test-impact", "exploratory-notes", "repro-first"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
   const jp = out.judgePrompt({ prompt: "P", judge: ["first", "second"] }, "R");
   assert.ok(jp.includes("1. first\n2. second") && jp.includes("<<<\nR\n>>>"));
   assert.deepEqual(out.parseVerdict("Looks fine.\nVERDICT: pass"), { pass: true, why: "" });
