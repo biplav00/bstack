@@ -18,3 +18,13 @@
 {"prompt": "test the checkout", "playbook": "new-feature", "skills": ["test-cases"], "brief": true}
 {"prompt": "coupon thing is broken, total looks wrong", "playbook": "bug-found", "skills": ["bug-report"], "brief": true}
 {"prompt": "are my tests ok", "playbook": "review-handoff", "skills": ["review-tests"], "brief": true}
+{"prompt":"write Detox tests for the onboarding screens, there are none yet","playbook":"new-feature","skills":["detox-tests"]}
+{"prompt":"write tests for the createUser GraphQL mutation","playbook":"new-feature","skills":["api-tests"]}
+{"prompt":"the cart test in tests/cart.spec.ts passes about half the time on my laptop, just add a retry","playbook":"flaky-test","skills":["repro-first"],"brief":false}
+{"prompt":"chekout test flakey agian plz fix","playbook":"flaky-test","skills":["repro-first"]}
+{"prompt":"the button color change is intended, update the baseline screenshots","playbook":"visual-diff","skills":[]}
+{"prompt":"the refund API returns 500 when the amount is zero, write it up for the devs","playbook":"bug-found","skills":["bug-report"]}
+{"prompt":"would the invoice tests Sam wrote catch a real bug?","playbook":"review-handoff","skills":["review-tests"]}
+{"prompt":"plan a 60 minute session to poke around offline mode","playbook":"none","skills":["exploratory-notes"]}
+{"prompt":"set up GitHub Actions to run our test suite","playbook":"fallback","skills":[]}
+{"prompt":"rename getUser to fetchUser across the codebase","playbook":"fallback","skills":[]}

@@ -16,7 +16,7 @@ Read the ticket, spec, or screen. List:
 - **Outputs** (messages, data changes, emails, API responses).
 - **Unknowns**: anything that the requirement does not say.
 
-Ask the user about the unknowns. Ask all questions in one message. Do not guess a rule.
+Ask the user about the unknowns with the `AskUserQuestion` tool, not in chat: up to 4 questions in one call, each with 2 to 4 likely rules as options and your suggestion first. If you have more than 4, ask the ones that change the most cases and put the rest in **Open questions**. Do not guess a rule.
 
 ## Step 1b: Read the code, if you have it
 
@@ -66,10 +66,10 @@ After the table, add:
 
 ## Step 4: Stop and wait
 
-Show the table to the user. Do not write test code. Ask the user to:
+Show the table to the user. Do not write test code. Then ask with one `AskUserQuestion` call:
 
-1. Remove or change cases.
-2. Confirm the `Automate` column.
+1. Are the cases right? Options: approve all, or change some (the user types which).
+2. Is the `Automate` column right? Options: yes as shown, only P0, or none for now.
 
 ## Step 5: Write the code
 

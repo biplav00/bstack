@@ -38,6 +38,15 @@ test("every skill has SKILL.md, a matching name, and a short description", () =>
   }
 });
 
+test("skills ask with AskUserQuestion, not with a list of questions in chat", () => {
+  for (const s of ["biplav-mode", "init", "test-cases", "test-plan", "bug-report", "test-impact", "playwright-tests", "repro-first", "reflect"]) {
+    assert.match(readFileSync(join(skillsDir, s, "SKILL.md"), "utf8"), /`AskUserQuestion`/, `${s}: name the tool where it asks`);
+  }
+  for (const s of skills) {
+    assert.doesNotMatch(readFileSync(join(skillsDir, s, "SKILL.md"), "utf8"), /\b(ask|questions)\b[^.\n]* in one message/i, `${s}: ask with AskUserQuestion`);
+  }
+});
+
 test("frontmatter values have no unquoted ': ' (invalid YAML)", () => {
   for (const f of [...skills.map((s) => join(skillsDir, s, "SKILL.md")), ...agents.map((a) => join(agentsDir, `${a}.md`))]) {
     for (const [k, v] of Object.entries(frontmatter(f))) assert.ok(!/: /.test(v) || /^["']/.test(v), `${f}: ${k} has an unquoted ': '`);
@@ -589,7 +598,7 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   const brief = { must: ["done when"], mustNot: ["understood as"] };
   assert.equal(out.scoreOutput(brief, "Done when: 3 green runs").pass, true);
   assert.deepEqual(out.scoreOutput(brief, "Understood as: x. Done when: y").missing, ["not: understood as"]);
-  for (const s of ["biplav-mode", "sharpen", "review-tests"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
+  for (const s of ["biplav-mode", "sharpen", "review-tests", "test-cases", "bug-report", "playwright-tests", "api-tests", "detox-tests", "test-plan", "test-impact", "exploratory-notes", "repro-first"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
   const jp = out.judgePrompt({ prompt: "P", judge: ["first", "second"] }, "R");
   assert.ok(jp.includes("1. first\n2. second") && jp.includes("<<<\nR\n>>>"));
   assert.deepEqual(out.parseVerdict("Looks fine.\nVERDICT: pass"), { pass: true, why: "" });

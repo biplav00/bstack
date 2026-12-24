@@ -52,7 +52,7 @@ test('checkout page has no WCAG A or AA violations', async ({ page }) => {
 ```
 
 - One check for each page or state (an open dialog, an error state), not one for each test.
-- If the package is not installed, ask before you add it.
+- If the package is not installed, ask with `AskUserQuestion` before you add it.
 - If a violation is a known issue, exclude only that rule with `.disableRules(['<id>'])` and a ticket link in a comment. Never exclude everything.
 
 ## Flaky tests

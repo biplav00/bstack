@@ -9,7 +9,7 @@ Map a change to the tests that cover it. Say what to run, and what has no test.
 
 ## Steps
 
-1. **Get the change.** Ask for the base if it is not clear. Run `git diff --name-only <base>...HEAD`, then read the diff of each product file. Done when you list the changed files and, for each one, the behavior that changed in one line.
+1. **Get the change.** If the base is not clear, ask with `AskUserQuestion` and give the likely branches as options. Run `git diff --name-only <base>...HEAD`, then read the diff of each product file. Done when you list the changed files and, for each one, the behavior that changed in one line.
 2. **Ask the runner first.** It is faster and more exact than a search:
    - Playwright 1.46 or newer: `npx playwright test --only-changed=<base> --list`.
    - Jest (also Detox and most API suites): `npx jest --changedSince=<base> --listTests`, or `npx jest --findRelatedTests <files> --listTests`.
