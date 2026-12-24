@@ -16,7 +16,6 @@ import { loadCases, pool, runClaude, tally } from "./route.mjs";
 
 const ASK = "Show only the test case table. Do not ask questions, do not read files, do not write code.";
 
-/** Pass when every `must` regex matches and no `mustNot` regex matches (case-insensitive). */
 /** The judge's prompt: the case's checks and the reply, asking for one verdict line. */
 export function judgePrompt(c, reply) {
   return `You grade the answer of an AI QA assistant. The user asked:\n<<<\n${c.prompt}\n>>>\nThe answer:\n<<<\n${reply}\n>>>\n` +
@@ -30,6 +29,7 @@ export function parseVerdict(text) {
   return m ? { pass: m[1].toLowerCase() === "pass", why: m[2].replace(/[`*]+$/, "").trim() } : null;
 }
 
+/** Pass when every `must` regex matches and no `mustNot` regex matches (case-insensitive). */
 export function scoreOutput(c, text) {
   const hit = (re) => new RegExp(re, "i").test(String(text));
   const missing = [...c.must.filter((re) => !hit(re)), ...(c.mustNot ?? []).filter(hit).map((re) => `not: ${re}`)];

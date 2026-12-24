@@ -206,7 +206,7 @@ Pick the worst findings and fix them in small pull requests. Do not rewrite 60 t
 
 ### B7. Teach it the project
 
-When you correct Claude, it logs the correction. After a few days:
+After you correct Claude, run this in the same session:
 
 ```
 /bstack:reflect

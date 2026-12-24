@@ -5,21 +5,6 @@
 **Full examples**, each from an empty project to the end, and again from the middle of a running project:
 [web (Playwright)](examples/web-playwright.md) · [mobile (Detox)](examples/mobile-detox.md) · [API](examples/api.md)
 
-- [Quick start](#quick-start)
-- [How to write a good request](#how-to-write-a-good-request)
-- [What happens after you press Enter](#what-happens-after-you-press-enter)
-- [When it stops and waits for you](#when-it-stops-and-waits-for-you)
-- [Playbooks](#playbooks)
-- [Which skill it picks](#which-skill-it-picks)
-- [The verify step](#the-verify-step)
-- [How to read the report](#how-to-read-the-report)
-- [The eight style rules](#the-eight-style-rules)
-- [Example: a new feature from start to end](#example-a-new-feature-from-start-to-end)
-- [Change how it works in your project](#change-how-it-works-in-your-project)
-- [Use a skill without the router](#use-a-skill-without-the-router)
-- [Fix a problem](#fix-a-problem)
-- [Change the router itself](#change-the-router-itself)
-
 ## Quick start
 
 1. Install bstack. See [Install](../README.md#install) in the README.
@@ -69,37 +54,6 @@ Read the **Assumed** line. If it is wrong, say so, and the router follows your c
 
 Paste the ticket text, the error, or the PR number into the request. It saves a question.
 
-## What happens after you press Enter
-
-```mermaid
-flowchart TD
-    A["/bstack:biplav-mode your task"] --> B["Step 0: read the project setup"]
-    B --> C["Step 1: find the job, target, and scope"]
-    C -->|vague, but one likely task| U["Show the brief and continue"]
-    U --> D
-    C -->|unclear, or a wrong guess is costly| Q["Ask you, in one message"]
-    Q --> C
-    C --> D["Step 2: pick the skill"]
-    D --> E{"Step 3: does a playbook match?"}
-    E -->|yes| F["Run the playbook steps in order"]
-    E -->|no, but a skill fits| G["Use the skill and the general rules"]
-    E -->|nothing fits| H["Write a short playbook, then STOP for your approval"]
-    H --> F
-    F --> V["Step 4: verify"]
-    G --> V
-    V --> R["Report"]
-    R -->|you corrected it, or a test was flaky| L["Step 5: reflect"]
-```
-
-| Step | What it does |
-|---|---|
-| 0. Project setup | Reads `.bstack/conventions.md`, your learned rules, and your project playbooks. These win over the bstack defaults |
-| 1. Read the task | Finds the job, the target, and the scope. For a vague request, shows a short brief or asks |
-| 2. Pick the skill | Uses the table in [Which skill it picks](#which-skill-it-picks) |
-| 3. Run the playbook | Copies the steps into the todo list word for word, and does not skip or merge them |
-| 4. Verify | Runs the tests, runs the review gate, and saves the evidence |
-| 5. Learn | Uses `reflect` to turn a correction or a flaky test into a proposed check |
-
 ## When it stops and waits for you
 
 These stops are on purpose. The work continues after you answer.
@@ -124,71 +78,33 @@ For skipped tests and baseline updates, a guard hook also asks, so the stop does
 
 ## Playbooks
 
-A playbook is a fixed list of steps for one kind of job. Each step has a "done when" condition.
-
-| Playbook | Use it when | Say something like |
-|---|---|---|
-| [`new-feature`](#new-feature) | A page, flow, or endpoint has no tests yet, or you have a ticket | `write test cases for the coupon ticket` |
-| [`flaky-test`](#flaky-test) | A test is flaky or fails on your computer | `fix the flaky Detox test in e2e/checkout.e2e.ts` |
-| [`ci-failure`](#ci-failure) | A test fails in CI but passes locally, or a CI run failed | `the login test fails in CI but passes on my machine` |
-| [`visual-diff`](#visual-diff) | A screenshot test fails, or baselines need an update | `the checkout screenshot test fails after the header redesign` |
-| [`bug-found`](#bug-found) | You found a bug, or have notes to turn into a report | `write a bug report from these notes: ...` |
-| [`review-handoff`](#review-handoff) | Tests are ready to hand over | `review these Playwright tests` |
+A playbook is a fixed list of steps for one kind of job. The steps are in `plugins/bstack/skills/biplav-mode/playbooks/`.
 
 ### new-feature
 
-1. Writes a test case table: ID, title, priority, level, automate, precondition, steps, expected result.
-2. **Stops.** You approve or change the table.
-3. Reads the shared test rules and the skill for your target.
-4. Automates only the cases marked `Automate = Yes`, with the case ID in each test name.
-5. Verifies, with the review gate.
-
-At the stop, check two things: is a case missing, and is the `Automate` column right? This is the cheapest place to change your mind.
+No tests yet, or you have a ticket. It writes a case table, **stops** for approval, automates the approved cases, and verifies.
 
 ### flaky-test
 
-1. Reproduces the failure and writes down the failure rate, for example 3 of 10 runs.
-2. Decides which is wrong, the test or the product.
-3. Fixes the test with a wait for a condition, never a fixed wait. If the product is wrong, it switches to `bug-found`.
-4. Proves the fix. See [How many runs](#how-many-runs).
-5. Proposes a lesson with `reflect`.
+A test fails on your computer. It measures the failure rate, fixes the test or reports the product, and proves the fix.
 
 ### ci-failure
 
-1. Gets the failing run and its first error, with the `gh` command.
-2. Downloads the artifacts and opens the trace, or the screenshots and logs.
-3. Compares CI with your computer: browser or device, workers, base URL, test data, time zone, screen size.
-4. Tries to reproduce the failure with the CI settings.
-5. Fixes the cause. If the product is wrong, it switches to `bug-found`. If CI itself is wrong, for example a missing secret, it says so and does not touch the test.
-6. Verifies, then shows a green CI run or says that it could not rerun CI.
-
-The steps use the [GitHub CLI](https://cli.github.com/), signed in, and artifacts that your CI job uploads. Without artifacts, it has only the log.
+A test fails only in CI. It reads the run and artifacts with `gh` (signed in), reproduces with CI settings, and fixes the cause.
 
 ### visual-diff
 
-1. Runs the failing test once and opens the expected, actual, and diff images.
-2. Labels each diff: intended change, bug, or noise.
-3. Noise: fixes the test (mask, stop animations, freeze the clock), not the baseline.
-4. Bug: switches to `bug-found`, with the images as evidence.
-5. Intended change: **stops** and shows you the images. After you approve, it updates only the named tests.
-6. Runs the tests again on the same operating system as CI, because baselines differ between systems.
+A screenshot test fails. It labels each diff, and **stops** before it updates a baseline.
 
 ### bug-found
 
-1. Finds the smallest steps that show the bug.
-2. Writes the report: steps, expected result, actual result, evidence.
-3. Saves the evidence and gives you the file path.
+You found a bug. It makes the smallest steps and writes the report with evidence.
 
 ### review-handoff
 
-1. Reads the shared test rules.
-2. Runs `review-tests` and gives a verdict.
-3. Fixes every `high` finding and reviews again, at most 2 times.
+Tests are ready. It runs `review-tests`, fixes `high` findings, and gives a verdict.
 
-### When no playbook fits
-
-- **A skill fits, but no playbook does** (a test plan, an exploratory session, `test-impact`): it uses the skill, then verifies.
-- **Nothing fits** (a load test, a full manual accessibility audit, CI setup): it says so, names the closest skill, and writes a short playbook. It stops for your approval before it runs that playbook. At the end it offers to save it for the project.
+If no playbook fits, it uses the skill alone. If no skill fits, it writes a short playbook and **stops** for your approval.
 
 ## Which skill it picks
 
@@ -233,9 +149,9 @@ New automated tests must pass `review-tests` with the verdict `ready`. The revie
 
 The router fixes `high` findings and reviews again, at most 2 times. If the verdict is still `not ready`, the report lists the open findings. A `high` finding always has proof: a command and its output, or the line of code that settles it. A serious finding without proof is marked `unproven`, and you decide what to do with it. A small fix to one existing test needs only the checklist.
 
-## How to read the report
+## Report and style rules
 
-Every task ends with this report:
+Every task ends with this report. Read **Not tested** first.
 
 ```
 **Playbook:** <playbook name>, or "none: <skill>"
@@ -248,19 +164,7 @@ Every task ends with this report:
 **Evidence:** <file path>
 ```
 
-| Line | What to check |
-|---|---|
-| Playbook | Is it the job you meant? If not, say which playbook you want |
-| Decisions | Do you agree with each choice? |
-| Ran | Is there a real command and a real result? "Tests pass" without a run is not accepted |
-| Found | Does a bug need a ticket? The router does not file it without asking |
-| Not tested | Read this line first. It is never empty, and it shows the risk that is left |
-| Run again | Run it yourself if you want to be sure |
-| Evidence | The saved commands and results. The file is in the bstack data folder, not in your repository |
-
-## The eight style rules
-
-The router follows these rules in every task, and the **Decisions** lines name them.
+The **Decisions** lines name these rules.
 
 | Rule | In short |
 |---|---|
@@ -273,54 +177,12 @@ The router follows these rules in every task, and the **Decisions** lines name t
 | Plain words | Short, simple sentences |
 | Ask before a guess | Ask about unclear requirements, in one message |
 
-## Example: a new feature from start to end
-
-This example is shortened, and the results are made up.
-
-**You:**
-
-```
-/bstack:biplav-mode test the coupon field on the checkout page.
-A coupon gives 10% off orders of $50 or more. Expired coupons show an error.
-```
-
-**The router** picks `new-feature` and shows a table, then stops:
-
-| ID | Title | Priority | Level | Automate |
-|---|---|---|---|---|
-| TC-001 | Coupon gives 10% off an order of $50 | P0 | API | Yes |
-| TC-002 | Coupon is rejected for an order of $49.99 | P1 | API | Yes |
-| TC-003 | Expired coupon shows an error | P1 | UI | Yes |
-| TC-004 | Coupon field looks right on a small phone | P2 | Manual | No (visual check) |
-
-> Open question: can a user add two coupons to one order?
-
-**You:**
-
-```
-Only one coupon per order. Add a case for that. The rest is approved.
-```
-
-**The router** adds TC-005, writes the four automated tests, runs them, reviews them, and reports:
-
-```
-**Playbook:** new-feature
-**Decisions:**
-- Wait for a condition → waited for the total to change, not a fixed 2 seconds
-- Layers → put the coupon locators in the checkout page object
-**Ran:** npx playwright test coupon --repeat-each=3 → 12 passed
-**Found:** nothing
-**Not tested:** TC-004 (manual), and coupons in other currencies
-**Run again:** npx playwright test coupon
-**Evidence:** .../evidence/coupon-field.md
-```
-
 ## Change how it works in your project
 
 | You want to change | Do this |
 |---|---|
 | Commands, folders, naming, test accounts | Edit `.bstack/conventions.md`. It wins over the bstack defaults |
-| Something Claude keeps getting wrong | Correct it, or type `learn: <lesson>`. Then run `/bstack:reflect` and approve the proposal |
+| Something Claude keeps getting wrong | Correct it, or type `learn: <lesson>`. Then run `/bstack:reflect` in the same session and approve the proposal |
 | The steps for one kind of job | Add a project playbook |
 
 **Add a project playbook.** Make a file in `.claude/playbooks/`, for example `.claude/playbooks/payment-tests.md`:

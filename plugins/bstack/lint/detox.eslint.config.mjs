@@ -3,6 +3,26 @@
 import jest from 'eslint-plugin-jest';
 import tsParser from '@typescript-eslint/parser';
 
+// A later block replaces a rule's options, so both blocks must list these.
+const everywhere = [
+  {
+    selector: "CallExpression[callee.name='setTimeout']",
+    message: 'Do not use fixed waits. Use waitFor(...).withTimeout().',
+  },
+  {
+    selector: "CallExpression[callee.name='sleep']",
+    message: 'Do not use sleep. Use waitFor(...).withTimeout().',
+  },
+  {
+    selector: "CallExpression[callee.object.name='by'][callee.property.name='text']",
+    message: 'by.text breaks when the text changes. Ask for a testID and use by.id.',
+  },
+  {
+    selector: "CallExpression[callee.property.name='disableSynchronization']",
+    message: 'Disable synchronization only for a short step. Add a reason and enable it again.',
+  },
+];
+
 export default [
   {
     files: ['e2e/**/*.ts'],
@@ -17,22 +37,7 @@ export default [
       'no-console': 'error',
       'no-restricted-syntax': [
         'error',
-        {
-          selector: "CallExpression[callee.name='setTimeout']",
-          message: 'Do not use fixed waits. Use waitFor(...).withTimeout().',
-        },
-        {
-          selector: "CallExpression[callee.name='sleep']",
-          message: 'Do not use sleep. Use waitFor(...).withTimeout().',
-        },
-        {
-          selector: "CallExpression[callee.object.name='by'][callee.property.name='text']",
-          message: 'by.text breaks when the text changes. Ask for a testID and use by.id.',
-        },
-        {
-          selector: "CallExpression[callee.property.name='disableSynchronization']",
-          message: 'Disable synchronization only for a short step. Add a reason and enable it again.',
-        },
+        ...everywhere,
       ],
     },
   },
@@ -45,14 +50,7 @@ export default [
           selector: "CallExpression[callee.object.name='by'][callee.property.name='id']",
           message: 'Put matchers in e2e/screens/. Specs call screen object methods.',
         },
-        {
-          selector: "CallExpression[callee.name='setTimeout']",
-          message: 'Do not use fixed waits. Use waitFor(...).withTimeout().',
-        },
-        {
-          selector: "CallExpression[callee.name='sleep']",
-          message: 'Do not use sleep. Use waitFor(...).withTimeout().',
-        },
+        ...everywhere,
       ],
     },
   },

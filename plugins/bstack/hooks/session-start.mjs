@@ -7,7 +7,7 @@ export const MAX_PLAYBOOKS = 30;
 export function buildContext(p) {
   const lines = [
     "[bstack] The self-improving loop is active. Read .bstack/conventions.md before QA work. " +
-      "User corrections and `learn: ...` lessons are logged automatically. " +
+      "Failed commands are logged automatically. User corrections are not: /bstack:reflect reads them from the conversation. " +
       "When corrected, fix the problem and think about which check (lint rule, guard, helper) would have prevented it.",
   ];
   const inbox = readJsonl(p.inbox);

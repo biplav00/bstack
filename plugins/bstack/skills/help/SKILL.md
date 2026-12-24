@@ -63,10 +63,10 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 3. Bug found: `/bstack:bug-report`.
 
 ### Learning loop
-Claude learns from your corrections, in this project only.
+Claude learns from your corrections, in this project only. Nothing records them automatically, so run `reflect` before you end the session.
 1. Correct Claude as you normally do. Or type `learn: <lesson>`.
 2. Run `/bstack:reflect`. Claude shows a table of proposals. Nothing changes before you say yes.
-3. Sometimes run `/bstack:dream` to find repeated problems in old sessions.
+3. Sometimes run `/bstack:dream` to find repeated problems in old sessions, fix and revert commits, and PR review comments.
 
 Lessons become, in this order of preference: an ESLint rule, a guard, a path-scoped rule, a playbook, a learned rule, or a convention fact. Learned files are in `.bstack/` and `.claude/`. They stay out of git, local to you.
 
@@ -76,7 +76,6 @@ Lessons become, in this order of preference: an ESLint rule, a guard, a path-sco
 | Commands are not found | Run `/plugin` and check that `bstack` is installed and enabled |
 | Hooks do nothing | Run `/bstack:init`. Then restart Claude Code. Node 20 or newer must be in your PATH |
 | Lint hook does nothing | The project needs an `eslint.config.mjs`. `/bstack:init` offers one |
-| Too many false "corrections" | Set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:reflect` by hand |
 | Skills use the wrong style | Open `.bstack/conventions.md` and fix the fields. It wins over the defaults |
 
 Full documentation: the `README.md` in the bstack repository.

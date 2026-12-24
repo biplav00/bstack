@@ -6,6 +6,7 @@
 //   bstack-learn stats | list [--session id] [--kind k] [--json]
 //   bstack-learn archive <id...> --outcome promoted|ignored|merged [--note "..."]
 //   bstack-learn digest [--days 14] [--max-sessions 20] [--exclude <session>]
+//   bstack-learn history [--days 90]                   fix and revert commits, and PR review comments (needs gh). Read only
 //   bstack-learn guards list
 //   bstack-learn guards add --tool bash|file --pattern <regex> --decision deny|ask --reason "..."
 //   bstack-learn guards test --tool bash|file --pattern <regex> --bad <past mistake> --good <normal use>
@@ -24,6 +25,7 @@
 //   bstack-learn update check                          ask GitHub for the newest version now, then show status
 //
 // Global flags: --data <plugin data dir>, --project <project dir>. Empty values are ignored.
+import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -101,6 +103,38 @@ function digestSession(file, mtime) {
   return out;
 }
 
+// Mistakes that outlive a session: fix and revert commits, and what reviewers wrote on PRs.
+function history(cwd, days) {
+  const run = (bin, args) => execFileSync(bin, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30_000, maxBuffer: 20 * 1024 * 1024 });
+  const clip = (s, n = 400) => (String(s).length > n ? `${String(s).slice(0, n)}…` : String(s));
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const out = { days, commits: [], review_comments: [], notes: [] };
+  try {
+    const log = run("git", ["log", "--no-merges", `--since=${since}`, "--name-only", "--format=%x1e%h%x1f%cs%x1f%s%x1f%b%x1f"]);
+    for (const rec of log.split("\x1e").slice(1)) {
+      const [hash, date, subject, body, files] = rec.split("\x1f");
+      if (!/^(fix|hotfix|revert)\b|\brevert|\bflaky\b/i.test(subject)) continue;
+      out.commits.push({ hash, date, subject, body: clip(body.trim()), files: files.trim().split("\n").filter(Boolean).slice(0, 10) });
+    }
+    out.commits = out.commits.slice(0, 50);
+  } catch {
+    out.notes.push("commits not read: no git history here");
+  }
+  const person = (u) => u && u.type !== "Bot" && !/\[bot\]$/.test(u.login ?? "");
+  try {
+    const inline = JSON.parse(run("gh", ["api", `repos/{owner}/{repo}/pulls/comments?sort=created&direction=desc&per_page=100&since=${since}`]));
+    for (const c of inline)
+      if (person(c.user) && c.body) out.review_comments.push({ pr: Number(c.pull_request_url?.split("/").pop()), path: c.path, author: c.user.login, text: clip(c.body) });
+    const prs = JSON.parse(run("gh", ["pr", "list", "--state", "all", "--limit", "30", "--search", `updated:>=${since.slice(0, 10)}`, "--json", "number,reviews"]));
+    for (const pr of prs)
+      for (const r of pr.reviews ?? [])
+        if (r.body && !/\[bot\]$/.test(r.author?.login ?? "")) out.review_comments.push({ pr: pr.number, author: r.author?.login, text: clip(r.body) });
+  } catch {
+    out.notes.push("review comments not read: needs gh, signed in, and a GitHub remote");
+  }
+  return out;
+}
+
 switch (cmd) {
   case "where": {
     const exists = (f) => (existsSync(f) ? f : `${f} (missing)`);
@@ -168,6 +202,10 @@ switch (cmd) {
     if (!files.length) die(`no transcripts in the last ${days} days under ${p.transcripts}`);
     const out = files.map((s) => digestSession(s.file, s.mtime)).filter((d) => d.user.length || d.failures.length);
     console.log(JSON.stringify(out, null, 1));
+    break;
+  }
+  case "history": {
+    console.log(JSON.stringify(history(p.project, Number(opts.days) > 0 ? Number(opts.days) : 90), null, 1));
     break;
   }
   case "guards": {
