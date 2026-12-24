@@ -54,7 +54,7 @@ test("frontmatter values have no unquoted ': ' (invalid YAML)", () => {
 });
 
 test("routing: setup skills never start by themselves, test skills keep the gates", () => {
-  for (const s of ["init", "update-bstack", "help", "dream", "sharpen"]) {
+  for (const s of ["init", "help", "dream", "sharpen"]) {
     assert.equal(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", `${s} must not start by itself`);
   }
   for (const s of ["playwright-tests", "detox-tests", "api-tests"]) {
@@ -120,15 +120,24 @@ test("router report has a decision trace that cites real style rules", () => {
   for (const c of cited) assert.ok(rules.includes(c), `example cites unknown style rule: ${c}`);
 });
 
+/** Skills in the `/` menu. The others are picked by Claude and have no command. */
+const commands = skills.filter((s) => frontmatter(join(skillsDir, s, "SKILL.md"))["user-invocable"] !== "false");
+
+test("menu: skills that the router picks are hidden, and Claude can still use them", () => {
+  const hidden = skills.filter((s) => !commands.includes(s));
+  assert.deepEqual(hidden.sort(), ["api-tests", "detox-tests", "playwright-tests", "repro-first", "test-structure"]);
+  for (const s of hidden) assert.notEqual(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", s);
+});
+
 test("docs mention only real /bstack: commands", () => {
   for (const f of [join(repo, "README.md"), join(skillsDir, "help", "SKILL.md"), join(skillsDir, "init", "SKILL.md")]) {
     for (const m of readFileSync(f, "utf8").matchAll(/\/bstack:([a-z-]+)/g)) {
-      assert.ok(skills.includes(m[1]), `${f} mentions missing command /bstack:${m[1]}`);
+      assert.ok(commands.includes(m[1]), `${f} mentions missing command /bstack:${m[1]}`);
     }
   }
   const help = readFileSync(join(skillsDir, "help", "SKILL.md"), "utf8");
-  for (const s of skills.filter((n) => !["help", "init", "biplav-mode"].includes(n))) {
-    assert.ok(help.includes(`/bstack:${s}`) || ["reflect", "dream", "test-structure"].includes(s), `help does not list ${s}`);
+  for (const s of commands.filter((n) => !["help", "init", "biplav-mode"].includes(n))) {
+    assert.ok(help.includes(`/bstack:${s}`) || ["reflect", "dream"].includes(s), `help does not list ${s}`);
   }
 });
 
@@ -148,8 +157,8 @@ test("docs: commands and links are real, and the examples use every playbook", (
   const examples = readdirSync(dir).map((f) => join(dir, f));
   for (const f of [join(repo, "docs", "biplav-mode.md"), ...examples]) {
     const text = readFileSync(f, "utf8");
-    // The guide names the two pre-0.11.0 commands in its troubleshooting table.
-    for (const [, c] of text.matchAll(/\/bstack:([a-z-]+)/g)) assert.ok(skills.includes(c) || ["learn", "update"].includes(c), `${f}: missing command ${c}`);
+    // The guide names the removed commands in its troubleshooting table.
+    for (const [, c] of text.matchAll(/\/bstack:([a-z-]+)/g)) assert.ok(commands.includes(c) || ["learn", "update", "update-bstack"].includes(c), `${f}: missing command ${c}`);
     const anchors = [...text.matchAll(/^#+ (.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-"));
     for (const [, link] of text.matchAll(/\]\(([^)]+)\)/g)) {
       if (link.startsWith("#")) assert.ok(anchors.includes(link.slice(1)), `${f}: broken link ${link}`);
@@ -244,7 +253,7 @@ test("update hook: shows one notice for a newer version, then stays silent", () 
   const msg = JSON.parse(a.stdout).systemMessage;
   assert.match(msg, /99\.0\.0/);
   assert.match(msg, new RegExp(installed.replace(/\./g, "\\.")));
-  assert.match(msg, /\/bstack:update-bstack/);
+  assert.match(msg, /\/plugin update bstack@bstack-marketplace/);
   assert.equal(runUpdateHook(env).stdout, "", "second session must be silent");
 });
 
@@ -385,7 +394,7 @@ test("init skill does not touch the team's CLAUDE.md or tell the user to commit 
 
 // ---- mutation check ----
 const mut = await import("../scripts/mutate.mjs");
-import { readdirSync as lsDir, utimesSync } from "node:fs";
+import { readdirSync as lsDir, symlinkSync, utimesSync } from "node:fs";
 
 test("mutate: findMutants skips strings, comments, and imports; applyMutant changes one spot", () => {
   const src = [
@@ -506,6 +515,43 @@ test("mutate: links nested node_modules (monorepos) and skips native build cache
   assert.ok(existsSync(join(dir, "ios", "Pods", "huge.bin")), "the real project keeps its files");
 });
 
+test("mutate: links into the project point at the copy, and a file linked from outside is refused", () => {
+  const dir = mutProject({ strong: true });
+  const real = join(dir, "price.mjs");
+  mkdirSync(join(dir, "src"));
+  mkdirSync(join(dir, "node_modules", "@x"), { recursive: true });
+  mkdirSync(join(dir, "packages", "core"), { recursive: true });
+  writeFileSync(join(dir, "packages", "core", "package.json"), '{ "name": "@x/core", "type": "module", "exports": "./a.js" }');
+  writeFileSync(join(dir, "packages", "core", "a.js"), "export const same = (a, b) => a === b;\n");
+  symlinkSync("../../packages/core", join(dir, "node_modules", "@x", "core"));
+  symlinkSync("../price.mjs", join(dir, "src", "price.mjs"));
+  writeFileSync(join(dir, "ws.mjs"), 'import { same } from "@x/core";\nif (!same(1, 1)) process.exit(1);\n');
+  const ws = mut.mutationCheck({ project: dir, cmd: "node ws.mjs", files: ["packages/core/a.js"] });
+  assert.deepEqual([ws.baseline, ws.score], ["pass", 100], "a workspace package must resolve to the copy");
+
+  // The command fails if the real file ever differs from its original text.
+  const before = readFileSync(real, "utf8");
+  const log = join(dir, "seen.log");
+  const linked = mut.mutationCheck({ project: dir, cmd: `cat "${real}" >> "${log}"; node check.mjs`, files: ["src/price.mjs"], max: 50 });
+  assert.equal(linked.score, 100, JSON.stringify(linked));
+  assert.equal(readFileSync(log, "utf8"), before.repeat(linked.mutants.length + 1), "the real file must not change during a run");
+
+  const outside = join(mkdtempSync(join(tmpdir(), "bstack-outside-")), "b.mjs");
+  writeFileSync(outside, "export const b = true;\n");
+  symlinkSync(outside, join(dir, "b.mjs"));
+  assert.match(mut.mutationCheck({ project: dir, cmd: "node check.mjs", files: ["b.mjs"] }).error, /outside the project/);
+});
+
+test("mutate: a timeout also stops the programs the command started", { skip: process.platform === "win32" }, async () => {
+  const dir = mutProject({ strong: true });
+  const pidFile = join(dir, "pid");
+  const r = mut.mutationCheck({ project: dir, cmd: `sleep 60 & echo $! > "${pidFile}"; wait`, files: ["price.mjs"], timeoutSec: 1 });
+  assert.equal(r.baseline, "timeout");
+  await new Promise((done) => setTimeout(done, 200));
+  const state = spawnSync("ps", ["-o", "stat=", "-p", readFileSync(pidFile, "utf8").trim()], { encoding: "utf8" }).stdout.trim();
+  assert.ok(state === "" || state.startsWith("Z"), `child still runs: ${state}`);
+});
+
 test("mutate: stops inside the time budget and removes stale copies", () => {
   const stale = mkdtempSync(join(tmpdir(), "bstack-mutate-"));
   const old = new Date(Date.now() - 2 * 60 * 60 * 1000);
@@ -592,6 +638,10 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
     for (const re of [...c.must, ...(c.mustNot ?? [])]) new RegExp(re, "i");
     assert.ok(!c.judge || (Array.isArray(c.judge) && c.judge.every((j) => typeof j === "string" && j)), `bad judge in ${c.name}`);
   }
+  assert.equal(out.skillPrompt("test-cases", "R"), "/bstack:test-cases R");
+  const hidden = out.skillPrompt("repro-first", "R");
+  assert.match(hidden, /Do not fix what you cannot reproduce[\s\S]*The request: R$/, "a hidden skill has no slash command, so its text is in the prompt");
+  assert.doesNotMatch(hidden, /user-invocable/, "no frontmatter in the prompt");
   const c = { must: ["\\b17\\b", "empty"] };
   assert.deepEqual(out.scoreOutput(c, "| TC1 | age 17 | error |\n| TC2 | empty age |"), { pass: true, missing: [] });
   assert.deepEqual(out.scoreOutput(c, "| TC1 | age 170 |").missing, ["\\b17\\b", "empty"]);

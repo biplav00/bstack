@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bstack hook: after the agent edits a test file, run ESLint on it.
 # Exit 2 with the lint output tells Claude to fix the file.
-# Exit 0 means: not a test file, no ESLint config, or lint passed.
+# Exit 0 means: not a test file, no ESLint config, lint passed, or ESLint could not run (the user sees a notice).
 #
 # Speed: no Node process for files that are not tests, and the project's own
 # ESLint binary is called directly (npx adds about 200 ms).
@@ -22,10 +22,18 @@ esac
 
 # Only in projects set up with /bstack:init: the plugin is installed for every project.
 dir="$(cd "$(dirname "$file")" && pwd)"
-until [ -f "$dir/.bstack/config.json" ]; do
-  [ "$dir" = "/" ] && exit 0
-  dir="$(dirname "$dir")"
-done
+has_setup() {
+  local d="$1"
+  until [ -f "$d/.bstack/config.json" ]; do
+    [ "$d" = "/" ] && return 1
+    d="$(dirname "$d")"
+  done
+}
+if ! has_setup "$dir"; then
+  # A git worktree has no .bstack folder: look at the same place in the main checkout.
+  common="$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || exit 0
+  has_setup "$(dirname "$common")/$(git -C "$dir" rev-parse --show-prefix)" || exit 0
+fi
 
 # Find the project folder: the nearest parent that has an ESLint config.
 dir="$(cd "$(dirname "$file")" && pwd)"
@@ -44,11 +52,17 @@ done
 
 cd "$root" || exit 0
 
-if [ -x "$root/node_modules/.bin/eslint" ]; then
-  output="$("$root/node_modules/.bin/eslint" --no-warn-ignored "$file" 2>&1)"
-else
-  output="$(npx --no-install eslint --no-warn-ignored "$file" 2>&1)"
-fi
+# Monorepos often install ESLint in a parent folder.
+bin="$root"
+until [ -x "$bin/node_modules/.bin/eslint" ]; do
+  if [ "$bin" = "/" ]; then
+    echo '{"systemMessage":"[bstack] ESLint is not installed, so this test file was not linted. Install the packages named at the top of the ESLint config."}'
+    exit 0
+  fi
+  bin="$(dirname "$bin")"
+done
+
+output="$("$bin/node_modules/.bin/eslint" --no-warn-ignored "$file" 2>&1)"
 status=$?
 
 if [ $status -eq 1 ]; then
@@ -57,6 +71,8 @@ if [ $status -eq 1 ]; then
     echo "$output"
   } >&2
   exit 2
+elif [ $status -ne 0 ]; then
+  echo '{"systemMessage":"[bstack] ESLint could not run, so this test file was not linted. Run ESLint by hand to see the config error."}'
 fi
 
 exit 0

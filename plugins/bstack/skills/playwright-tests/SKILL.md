@@ -1,5 +1,6 @@
 ---
 name: playwright-tests
+user-invocable: false
 description: Write or fix Playwright tests in TypeScript for web apps (browser, UI, and e2e tests, .spec.ts files, page objects, and locators). For a failing or flaky test, start with repro-first. For a review, use review-tests.
 ---
 

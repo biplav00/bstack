@@ -2,7 +2,7 @@
 name: help
 description: Show how to use bstack, with the commands, the normal workflows, and the status of the current project.
 disable-model-invocation: true
-allowed-tools: Read Bash(bstack-learn *)
+allowed-tools: Read Bash(bstack-learn stats *) Bash(bstack-learn update status *)
 ---
 
 # /bstack:help
@@ -12,8 +12,8 @@ Show the user how to use bstack. Use the text below. Keep it short. Do not add e
 ## Step 1: Check the project status (silent)
 
 - Read `.bstack/config.json` in the current project.
-- If it exists, run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" stats` to see how many feedback signals are pending.
-- Run `bstack-learn --data "${CLAUDE_PLUGIN_DATA}" update status` to see the installed version and the newest known version.
+- If it exists, run `bstack-learn stats --data "${CLAUDE_PLUGIN_DATA}"` to see how many feedback signals are pending.
+- Run `bstack-learn update status --data "${CLAUDE_PLUGIN_DATA}"` to see the installed version and the newest known version.
 
 ## Step 2: Show this guide
 
@@ -23,7 +23,7 @@ One line:
 - Set up: "This project is set up. The learning loop is `on` or `off` (from `learn.hook`). N feedback signals are pending." If N is 2 or more, add: "Run `/bstack:reflect`."
 
 ### Version
-One line: "bstack version X." If `newer` is `true`, add: "Version Y is available. Run `/bstack:update-bstack`."
+One line: "bstack version X." If `newer` is `true`, add: "Version Y is available. Run `/plugin marketplace update bstack-marketplace`, then `/plugin update bstack@bstack-marketplace`, and restart Claude Code."
 
 ### Start here
 | Command | What it does |
@@ -31,7 +31,6 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 | `/bstack:init` | Set up bstack in this project. Do this once for each project, then restart Claude Code |
 | `/bstack:biplav-mode <task>` | Do any QA task. It picks the correct skill for you |
 | `/bstack:sharpen <request>` | Turn a rough request into a better prompt. It does not do the task |
-| `/bstack:update-bstack` | Update bstack to the newest version, then restart Claude Code |
 | `/bstack:help` | Show this guide |
 
 ### Examples
@@ -50,12 +49,10 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 | `/bstack:test-plan` | Short plan for a feature or release |
 | `/bstack:exploratory-notes` | Charter, notes, and debrief for a manual session |
 | `/bstack:bug-report` | Notes or a failing test to a clear bug report |
-| `/bstack:repro-first` | Make a failure happen first, then fix it. Saves the proof |
 | `/bstack:review-tests` | Strict review of tests. Breaks the code in a temporary copy to prove the tests can fail. Gives `ready` or `not ready` |
-| `/bstack:playwright-tests` | Web tests (Playwright, TypeScript) |
-| `/bstack:detox-tests` | Mobile tests (Detox, React Native) |
-| `/bstack:api-tests` | API tests |
 | `/bstack:test-impact` | Which tests cover a change, what to run, and what has no test |
+
+To write or fix Playwright, Detox, or API tests, use `/bstack:biplav-mode` or ask in plain words. Claude picks the skill.
 
 ### Normal workflow
 1. New feature: `test-cases` → you approve the table → tests for the cases that you chose.

@@ -1,5 +1,6 @@
 ---
 name: repro-first
+user-invocable: false
 description: Reproduce a failure before changing anything. Use first when a test fails or is flaky, before you change test or product code, and before a bug report about a failing test. Records the failing and passing runs as evidence.
 ---
 

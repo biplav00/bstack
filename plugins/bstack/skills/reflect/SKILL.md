@@ -2,15 +2,15 @@
 name: reflect
 description: Turn feedback (corrections and "learn:" lessons in the conversation, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use on /bstack:reflect, when the user asks to review captured feedback, or at the end of a task that had corrections. Never in the middle of a task.
 argument-hint: "[--session | list | review]"
-allowed-tools: Read Grep Glob Edit Write Bash(bstack-learn *) Bash(npx eslint *)
+allowed-tools: Read Grep Glob Edit Write Bash(bstack-learn where *) Bash(bstack-learn stats *) Bash(bstack-learn list *) Bash(bstack-learn archive *) Bash(bstack-learn guards *) Bash(bstack-learn rules *) Bash(bstack-learn report *) Bash(npx eslint *)
 ---
 
 # /bstack:reflect
 
 The loop: **capture** (a hook logs failed commands; you find corrections in the conversation) → **curate** (learn or ignore, and where) → **approve** (the user) → **apply** → **archive**. You do every step after capture.
 
-Every `bstack-learn` call takes `--data "${CLAUDE_PLUGIN_DATA}"`. This value is filled in when the skill loads. Keep it in each call.
-In this text, `L` means `bstack-learn --data "${CLAUDE_PLUGIN_DATA}"`.
+Every `bstack-learn` call ends with `--data "${CLAUDE_PLUGIN_DATA}"`, after the subcommand. This value is filled in when the skill loads. Keep it in each call.
+In this text, `L <subcommand>` means `bstack-learn <subcommand> --data "${CLAUDE_PLUGIN_DATA}"`.
 
 The loop works only in projects set up with `/bstack:init`. If `.bstack/config.json` is missing, say so in one line and stop.
 

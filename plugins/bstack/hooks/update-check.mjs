@@ -4,7 +4,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dataRoot, emit, installed, isMain, projectDir, readInput, readJson, writeJson } from "./lib.mjs";
+import { dataRoot, emit, installed, isMain, projectDir, readInput, readJson, setupDir, writeJson } from "./lib.mjs";
 
 export const DEFAULT_URL = "https://raw.githubusercontent.com/biplav00/bstack/main/plugins/bstack/.claude-plugin/plugin.json";
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -27,7 +27,7 @@ export const cacheFile = () => join(dataRoot(), "update.json");
 
 export function optedOut(project) {
   if (process.env.BSTACK_NO_UPDATE_CHECK) return true;
-  return readJson(join(project, ".bstack", "config.json"), {})?.update?.check === false;
+  return readJson(join(setupDir(project), ".bstack", "config.json"), {})?.update?.check === false;
 }
 
 /** Pure decision: should a refresh start, and should the user see a notice? */
@@ -38,7 +38,7 @@ export function decide({ cache, current, now = Date.now() }) {
 }
 
 export function noticeText(current, latest) {
-  return `[bstack] A new version is available: ${latest} (you have ${current}). Run /bstack:update-bstack to get it.`;
+  return `[bstack] A new version is available: ${latest} (you have ${current}). To get it, run /plugin marketplace update bstack-marketplace, then /plugin update bstack@bstack-marketplace, and restart Claude Code.`;
 }
 
 /** Fetch the newest published version. Returns a version string or null. Never throws. */

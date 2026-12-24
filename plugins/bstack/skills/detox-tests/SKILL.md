@@ -1,5 +1,6 @@
 ---
 name: detox-tests
+user-invocable: false
 description: Write or fix Detox end-to-end tests for React Native apps on an iOS simulator or Android emulator (mobile flows, screen objects, and testID problems). For a failing or flaky test, start with repro-first. For a review, use review-tests.
 ---
 

@@ -19,15 +19,11 @@ Requires Node 20 or newer in your PATH. To test before you push changes, use the
 ## Update
 
 ```
-/bstack:update-bstack
-```
-
-It checks for a new version, runs the plugin update commands, and tells you to restart Claude Code. You can also run them yourself:
-
-```
 /plugin marketplace update bstack-marketplace
 /plugin update bstack@bstack-marketplace
 ```
+
+Then restart Claude Code.
 
 **Auto-update.** Claude Code leaves auto-update off for marketplaces that are not official, and a plugin cannot turn it on. To turn it on once: `/plugin` → **Marketplaces** → `bstack-marketplace` → auto-update.
 
@@ -65,11 +61,12 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 
 ## Skills
 
+`playwright-tests`, `detox-tests`, `api-tests`, `repro-first`, and `test-structure` are not in the `/` menu. Claude picks them, through `biplav-mode` or from a plain request.
+
 | Skill | Use |
 |---|---|
 | `help` | How to use bstack, and the status of this project |
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
-| `update-bstack` | Update bstack to the newest version |
 | `biplav-mode` | Biplav's QA style and router. Picks the skill and verifies the work |
 | `sharpen` | Rewrites a rough request into a better prompt. Does not do the task |
 | `test-cases` | Requirement to a reviewed test case table |
@@ -78,13 +75,13 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `bug-report` | Raw notes or a failing test to a clear bug report |
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
 | `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Each `high` finding has proof. Verdict `ready` or `not ready` |
-| `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills; not in the `/` menu |
+| `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills |
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
 | `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
 | `test-impact` | Which tests cover a change (PR, diff, release), what to run, and the gaps |
 | `reflect` | The learning step of the self-improving loop |
-| `dream` | Review past sessions, commits, and PR reviews. Writes playbooks and a report of proposals |
+| `dream` | Review past sessions, commits, and PR reviews. Writes a report of proposals |
 
 ## Self-improving loop
 
@@ -103,10 +100,10 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 |---|---|
 | `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
 | `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
-| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
-| `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
+| `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/`, `~`, or a parent folder, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, `rm -r` outside the project, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
+| `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it. If ESLint cannot run, you see a notice |
 | `/bstack:reflect` | Reads the inbox and this conversation. No hook records corrections, so run it before you end a session. Proves each guard on the past mistake, then shows a table of proposals. Applies only what you approve, and proves each lint rule after it adds it. Then archives the signals |
-| `/bstack:dream [days]` | In a separate context, reads past transcripts, fix and revert commits, and PR review comments (with `gh`) for repeated failures and corrections. Writes playbooks and a report for `/bstack:reflect` |
+| `/bstack:dream [days]` | In a separate context, reads past transcripts, fix and revert commits, and PR review comments (with `gh`) for repeated failures and corrections. Writes a report, with playbook drafts, for `/bstack:reflect` |
 | `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
 | `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |
 | `bstack-attacker` agent (different model from the reviewer) | Finds bugs that would still pass: attacks the case table and the test code. Never edits |
@@ -127,9 +124,9 @@ Each project learns on its own. Lessons become checks (a lint rule or a guard) b
 | Notes for Claude (the bstack block) | `CLAUDE.local.md` | No (ignored) |
 | Raw signals, archive, dream reports | Plugin data folder (`bstack-learn where`) | No. They can hold conversation text |
 
-**Always ignored.** bstack is a personal tool, so it keeps its files out of git. `/bstack:init` and each session start add them to `.git/info/exclude`. That file is local to you. `.gitignore` and the team repository do not change. Run `bstack-learn ignore` to do it by hand. If git already tracks one of these files, run `git rm --cached <path>` once. It uses `CLAUDE.local.md`, so the team's `CLAUDE.md` stays untouched.
+**Always ignored.** bstack is a personal tool, so it keeps its files out of git. `/bstack:init` and each session start add them to `.git/info/exclude`. That file is local to you. `.gitignore` and the team repository do not change. Run `bstack-learn ignore` to do it by hand. A git worktree uses the bstack files of the main checkout. If git already tracks one of these files, run `git rm --cached <path>` once. It uses `CLAUDE.local.md`, so the team's `CLAUDE.md` stays untouched.
 
-**Safety.** Hooks do nothing until `/bstack:init` creates `.bstack/config.json`. Hooks fail open: an error never blocks you, and capture errors are written to stderr. The guards are a safety net, not a wall: if a guard hook times out (10 seconds), Claude Code runs the command or edit without the check. The other hooks time out after 5 seconds. To see where hook time goes, set `BSTACK_HOOK_TIMING` to a file path: each hook appends its start, input, and exit times. A hook with no exit line was stopped by the timeout. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:reflect` by hand.
+**Safety.** Hooks do nothing until `/bstack:init` creates `.bstack/config.json`. Hooks fail open: an error never blocks you, and capture errors are written to stderr. The guards are a safety net, not a wall: if a guard hook times out (10 seconds), Claude Code runs the command or edit without the check. The lint hook times out after 60 seconds, and the other hooks after 5. To see where hook time goes, set `BSTACK_HOOK_TIMING` to a file path: each hook appends its start, input, and exit times. A hook with no exit line was stopped by the timeout. Claude never makes a permanent change without your approval, and never edits installed plugin files. For a general QA rule, it writes a patch note in `.bstack/proposed-skill-edits/` for you to apply in this repo. To turn capture off, set `"learn": { "hook": false }` in `.bstack/config.json`. You can still run `/bstack:reflect` by hand.
 
 ## Lint checks (rules that cannot be ignored)
 

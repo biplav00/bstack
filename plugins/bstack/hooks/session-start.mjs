@@ -10,6 +10,9 @@ export function buildContext(p) {
       "Failed commands are logged automatically. User corrections are not: /bstack:reflect reads them from the conversation. " +
       "When corrected, fix the problem and think about which check (lint rule, guard, helper) would have prevented it.",
   ];
+  if (p.home !== p.project) {
+    lines.push(`This is a git worktree. Its bstack files are in the main checkout: read ${p.conventions}, and ${p.rules} if it exists.`);
+  }
   const inbox = readJsonl(p.inbox);
   if (inbox.length) {
     const n = (k) => inbox.filter((e) => e.kind === k).length;
