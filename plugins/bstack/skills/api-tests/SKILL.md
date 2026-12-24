@@ -1,5 +1,6 @@
 ---
 name: api-tests
+user-invocable: false
 description: Write or fix automated REST or GraphQL API tests (endpoint tests, contract checks, auth and error cases, API test data) with Playwright request, supertest, or a Postman collection turned into code. For a failing test, start with repro-first. For a review, use review-tests.
 ---
 

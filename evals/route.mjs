@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const plugin = join(here, "..", "plugins", "bstack");
+export const plugin = join(here, "..", "plugins", "bstack");
 const books = readdirSync(join(plugin, "skills", "biplav-mode", "playbooks")).filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
 
 // The eval asks only for the routing decision, so no work is done and no files are touched.

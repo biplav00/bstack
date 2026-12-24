@@ -7,14 +7,23 @@
 // --runs: one result can be luck, so a case passes only when every run passes. --base: also run the plugin as it
 // was at that git ref (for example main or HEAD~1), to see whether a change helped. Exit code: 0 all pass, 1 a miss,
 // 2 every run of a case errored. The base runs never change the exit code.
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadCases, pool, runClaude, tally } from "./route.mjs";
+import { loadCases, plugin, pool, runClaude, tally } from "./route.mjs";
 
 const ASK = "Show only the test case table. Do not ask questions, do not read files, do not write code.";
+
+/** The prompt that runs a skill on a request. A skill that is not in the `/` menu has no slash command, so its text goes
+ * into the prompt, as a slash command does. Only naming the skill is not enough: Claude may answer without loading it. */
+export function skillPrompt(skill, request, pluginDir = plugin) {
+  const dir = join(pluginDir, "skills", skill);
+  const text = readFileSync(join(dir, "SKILL.md"), "utf8");
+  if (!/^user-invocable: false$/m.test(text)) return `/bstack:${skill} ${request}`;
+  return `Follow this skill (its folder is ${dir}):\n<skill name="${skill}">\n${text.replace(/^---\n[\s\S]*?\n---\n/, "").trim()}\n</skill>\n\nThe request: ${request}`;
+}
 
 /** The judge's prompt: the case's checks and the reply, asking for one verdict line. */
 export function judgePrompt(c, reply) {
@@ -54,7 +63,8 @@ async function main(argv) {
   const jobs = [];
   for (const c of cases) for (const variant of base ? ["new", "base"] : ["new"]) for (let i = 0; i < runs; i++) jobs.push({ c, variant });
   const done = await pool(jobs, Math.max(1, Number(opt("--jobs") ?? 4)), async ({ c, variant }) => {
-    const { out, code } = await runClaude(`/bstack:${c.skill} ${c.prompt}\n\nEVAL MODE: ${c.ask ?? ASK}`, opt("--model"), variant === "base" ? base : undefined);
+    const dir = variant === "base" ? base : plugin;
+    const { out, code } = await runClaude(skillPrompt(c.skill, `${c.prompt}\n\nEVAL MODE: ${c.ask ?? ASK}`, dir), opt("--model"), dir);
     const error = code !== 0 && !out.includes("|");
     const r = { name: c.name, variant, reply: out.trim(), error, ...(error ? { pass: false, missing: [] } : scoreOutput(c, out)) };
     if (r.error || !r.pass || !c.judge?.length) return r;

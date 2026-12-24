@@ -19,15 +19,11 @@ Requires Node 20 or newer in your PATH. To test before you push changes, use the
 ## Update
 
 ```
-/bstack:update-bstack
-```
-
-It checks for a new version, runs the plugin update commands, and tells you to restart Claude Code. You can also run them yourself:
-
-```
 /plugin marketplace update bstack-marketplace
 /plugin update bstack@bstack-marketplace
 ```
+
+Then restart Claude Code.
 
 **Auto-update.** Claude Code leaves auto-update off for marketplaces that are not official, and a plugin cannot turn it on. To turn it on once: `/plugin` → **Marketplaces** → `bstack-marketplace` → auto-update.
 
@@ -65,11 +61,12 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 
 ## Skills
 
+`playwright-tests`, `detox-tests`, `api-tests`, `repro-first`, and `test-structure` are not in the `/` menu. Claude picks them, through `biplav-mode` or from a plain request.
+
 | Skill | Use |
 |---|---|
 | `help` | How to use bstack, and the status of this project |
 | `init` | Set up bstack in a project. Detects the setup, writes `.bstack/` |
-| `update-bstack` | Update bstack to the newest version |
 | `biplav-mode` | Biplav's QA style and router. Picks the skill and verifies the work |
 | `sharpen` | Rewrites a rough request into a better prompt. Does not do the task |
 | `test-cases` | Requirement to a reviewed test case table |
@@ -78,7 +75,7 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `bug-report` | Raw notes or a failing test to a clear bug report |
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
 | `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Each `high` finding has proof. Verdict `ready` or `not ready` |
-| `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills; not in the `/` menu |
+| `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills |
 | `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
 | `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
 | `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |

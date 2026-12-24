@@ -237,7 +237,7 @@ This is faster, but you do not get the full playbook or the final report. Use th
 | It asks too many questions | Put the job, the target, the scope, and the ticket text in the request |
 | It stops after the case table | This is on purpose. Reply `approved`, or give your changes |
 | The verdict stays `not ready` | Read the open findings in the report. After 2 rounds it needs your decision |
-| It does not know `/bstack:learn` or `/bstack:update` | Since version 0.11.0 these are `/bstack:reflect` and `/bstack:update-bstack` |
+| It does not know `/bstack:learn`, `/bstack:update`, or `/bstack:update-bstack` | Use `/bstack:reflect` to learn. To update, see [Update](../README.md#update) |
 
 ## Change the router itself
 
