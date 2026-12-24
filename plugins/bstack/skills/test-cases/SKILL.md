@@ -27,7 +27,7 @@ When the feature's code is in this repository (or the user gives it), read it be
 - error codes and messages
 - calls to other services that can fail
 
-Each new case from the code gets `[code]` at the end of its title. The code shows what the product does, not what it must do, so its expected result comes from the ticket or the user. If neither says, write `unconfirmed` and add the question to **Open questions**. Never copy the code's behavior into the expected result: that turns a bug into a passing test.
+Each new case from the code gets `[code]` at the end of its title. The code shows what the product does, not what it must do, so its expected result comes from the ticket or the user. If neither says, write `unconfirmed` and add the question to **Open questions**. Never copy the code's behavior into the expected result: that turns a bug into a passing test. This includes numbers the code computes, such as a discount or a total: write `unconfirmed (code gives 90.00)`, not `Total is 90.00`.
 
 ## Step 2: Design the cases
 
@@ -56,11 +56,11 @@ Column rules:
 - **Level**: `UI`, `API`, or `Manual`. Choose the lowest level that can find the bug.
 - **Automate**: `Yes`, `No`, or `Later`. Add a short reason for `No`.
 - **Steps**: numbered, one action in each step.
-- **Expected result**: what the user sees or what the API returns. Not "works".
+- **Expected result**: what the user sees or what the API returns. Not "works". If the ticket does not say what happens, do not guess and do not list both outcomes ("accepted or rejected"): write `unconfirmed` and add the question to Open questions. Do not invent details the ticket does not give, such as status codes, messages or extra rules; mark them `assumed` if you need them.
 
 After the table, add:
 
-- **Open questions**: the unknowns from Step 1.
+- **Open questions**: the unknowns from Step 1, and every `unconfirmed` result.
 - **Out of scope**: what you did not cover and why.
 - **Coverage**: the number of cases for each priority and level, and how many came from the code.
 
