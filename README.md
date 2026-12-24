@@ -84,31 +84,29 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
 | `test-impact` | Which tests cover a change (PR, diff, release), what to run, and the gaps |
 | `reflect` | The learning step of the self-improving loop |
-| `dream` | Review past sessions. Writes playbooks and a report of proposals |
+| `dream` | Review past sessions, commits, and PR reviews. Writes playbooks and a report of proposals |
 
 ## Self-improving loop
 
 Each project learns on its own. Lessons become checks (a lint rule or a guard) before they become prose rules.
 
 ```
- capture (hooks, automatic)                     learn (skills, you approve every change)
+ capture                                        learn (skills, you approve every change)
  ────────────────────────────                   ───────────────────────────────────────────────
- "no, don't…" / "why did you…"  ─┐
- "learn: <lesson>"               ├─► inbox ─► /bstack:reflect ─► lint rule · guard · rule · playbook · convention
+ corrections in the conversation ─┐
+                                 ├─► inbox ─► /bstack:reflect ─► lint rule · guard · rule · playbook · convention
  failed commands                 ─┘             ▲
- past session transcripts ───────► /bstack:dream ─► report
+ sessions, commits, PR reviews ──► /bstack:dream ─► report
 ```
 
 | Piece | What it does |
 |---|---|
-| `capture-feedback` (UserPromptSubmit) | Logs corrections and `learn: …` lessons. Tells Claude to own the mistake and to think of a check first. Prompts that start with "always", "never", or "don't" are logged as weak: Claude follows them without assuming a mistake |
 | `capture-failure` (PostToolUseFailure) | Logs failed commands as weak signals. Skips test runs that fail only on assertions, and repeats in the same session. They become rules only if they repeat across sessions. These are usually environment facts (Node version, emulator not started) |
 | `session-start` | Tells Claude the loop is on, how many signals are pending, and which playbooks exist |
-| `stop-nudge` | Once for each session, after 2 or more corrections, reminds you that `/bstack:reflect` exists. It never blocks |
 | `guard-bash`, `guard-files` | Deny `--no-verify`, `rm -rf` of `/` or `~`, `.env` and key writes, and `.only` in test files. Ask before force-push, `reset --hard`, updating snapshot baselines, and skipping a test (`.skip`, `xit`, `.fixme`). Learned guards are in `.bstack/guards.json` |
 | `lint-tests` (PostToolUse) | Runs ESLint after Claude edits a test file. If lint fails, Claude must fix it |
-| `/bstack:reflect` | Reads the inbox and this conversation. Proves each guard on the past mistake, then shows a table of proposals. Applies only what you approve, and proves each lint rule after it adds it. Then archives the signals |
-| `/bstack:dream [days]` | In a separate context, reads past transcripts for repeated failures and corrections. Writes playbooks and a report for `/bstack:reflect` |
+| `/bstack:reflect` | Reads the inbox and this conversation. No hook records corrections, so run it before you end a session. Proves each guard on the past mistake, then shows a table of proposals. Applies only what you approve, and proves each lint rule after it adds it. Then archives the signals |
+| `/bstack:dream [days]` | In a separate context, reads past transcripts, fix and revert commits, and PR review comments (with `gh`) for repeated failures and corrections. Writes playbooks and a report for `/bstack:reflect` |
 | `bstack-drafter` agent (fast model) | Drafts case tables, plans, and bug reports for `biplav-mode` |
 | `bstack-reviewer` agent (strong model) | Reviews many test files for `review-tests`. Never edits |
 | `bstack-attacker` agent (different model from the reviewer) | Finds bugs that would still pass: attacks the case table and the test code. Never edits |

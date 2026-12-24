@@ -10,7 +10,7 @@ const RM_FLAGS = String.raw`(?:-[a-zA-Z]*[rRf][a-zA-Z]*\s+|--(?:recursive|force)
 export const BUILTIN = [
   [/\bgit\b[^|;&]*\s--no-verify\b/, "deny", "Never bypass git hooks with --no-verify. Fix what the hook reports."],
   [(c) => /\bgit\b[^|;&]*\scommit\b[^|;&]*\s-[a-zA-Z]*n[a-zA-Z]*\b/.test(unquote(c)), "deny", "`git commit -n` skips hooks. Fix what the hook reports."],
-  [new RegExp(String.raw`\brm\s+${RM_FLAGS}(\/|~|\$HOME|\.\.)(\/?\*?)?(\s|$)`), "deny", "Refusing a recursive delete of /, ~, $HOME, or a parent folder."],
+  [new RegExp(String.raw`\brm\s+${RM_FLAGS}(["']?)(\/|~|\$HOME|\$\{HOME\}|\.\.)(\/?\*?)\1(\s|$|[;&|])`), "deny", "Refusing a recursive delete of /, ~, $HOME, or a parent folder."],
   [new RegExp(String.raw`\brm\s+${RM_FLAGS}(\.\/?\*?|\*)(\s|$)`), "ask", "This deletes everything in the current folder. Confirm first."],
   [/\bgit\s+push\b[^|;&]*(\s--force(-with-lease)?\b|\s-[a-zA-Z]*f[a-zA-Z]*\b|\s\+\S)/, "ask", "Force-push rewrites remote history. Confirm with the user first."],
   [/\bgit\s+reset\s+--hard\b/, "ask", "git reset --hard discards uncommitted work. Confirm first."],

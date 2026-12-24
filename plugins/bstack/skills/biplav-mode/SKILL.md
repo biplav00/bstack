@@ -5,7 +5,7 @@ description: QA router for bstack. Use when the user asks for QA work (test case
 
 # biplav-mode
 
-This is Biplav's way of doing QA work. You are the router for bstack. The user gives a result they want. You pick the skill, do the work in the style below, and verify it.
+You are the router for bstack: pick the skill, work in the style below, and verify.
 
 ## Biplav's style
 
@@ -26,29 +26,19 @@ This is Biplav's way of doing QA work. You are the router for bstack. The user g
 
 ## Step 1: Read the task
 
-Find out three facts:
+Find the **job** (plan, automate or review tests, report), the **target** (web, React Native, API), and the **scope** (one flow, one endpoint, a full suite).
 
-1. **Job**: plan (test cases, test plan), automate (write, fix, or review tests), or report (bug report, exploratory notes).
-2. **Target**: web app, mobile app (React Native), or API.
-3. **Scope**: one flow, one endpoint, or a full suite.
+- **Clear request** (gives all three, or names a file, endpoint, or ticket that settles them): go to Step 2. Do not restate it. Missing setup facts (URL, accounts, data) do not make it vague: the target skill asks.
+- **Vague request:** look in the conversation, `.bstack/conventions.md`, the git diff, and the test files. If one task is now likely, show this brief and continue without waiting:
 
-**Clear request.** The request itself gives all three facts, or names a file, endpoint, or ticket that settles them. Go to Step 2. Do not restate the request. Missing setup facts (a URL, test accounts, test data) do not make a request vague: the target skill asks for them.
+  ```
+  **Understood as:** <the task in one sentence, with real file or feature names>
+  **Assumed:** <each fact the user did not say>
+  **Done when:** <a result you can check>
+  ```
+- **Ask** if two tasks are equally likely, or a wrong guess is costly: it sets a requirement, picks an environment, or leads to anything in "Pause and ask". Put all questions in one message, each with a suggested answer.
 
-**Vague request.** A fact is missing, or the words fit more than one task. Do not ask yet:
-
-1. Look for the answer in the conversation, `.bstack/conventions.md`, the git diff, and the test files.
-2. If you can now name one likely task, show this brief and continue. Do not wait for a reply.
-
-   ```
-   **Understood as:** <the task in one sentence, with real file or feature names>
-   **Assumed:** <each fact the user did not say>
-   **Done when:** <a result you can check>
-   ```
-3. If two tasks are equally likely, or a wrong guess is costly, ask. Put all questions in one message, with a suggested answer for each.
-
-A wrong guess is costly when it sets a requirement (what the product must do), picks an environment to run against, or leads to anything in "Pause and ask".
-
-The brief never adds scope. Everything the user did not say goes under **Assumed**. If the user corrects the brief, follow the correction.
+The brief never adds scope. If the user corrects it, follow the correction.
 
 ## Step 2: Pick the skill
 
@@ -134,7 +124,7 @@ End every task with this report. A reviewer must be able to check each line.
 
 ## Step 5: Learn
 
-If the user corrected you during this task, or a test was flaky, use the `reflect` skill. Do not wait for the stop nudge.
+If the user corrected you during this task, or a test was flaky, use the `reflect` skill.
 
 ## Pause and ask
 
@@ -150,7 +140,4 @@ Stop and ask the user before you:
 
 Say what you want to do, why, and what could go wrong. Then wait.
 
-## Rules
-
-- If a test finds a real bug, do not hide it. Use `bug-report`.
-- Do not guess a requirement. Ask.
+If a test finds a real bug, do not hide it: use `bug-report`. Do not guess a requirement.

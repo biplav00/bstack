@@ -1,13 +1,13 @@
 ---
 name: reflect
-description: Turn captured feedback (corrections, "learn:" lessons, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use on /bstack:reflect, when the user asks to review captured feedback, or at the end of a task that had corrections. Never in the middle of a task.
+description: Turn feedback (corrections and "learn:" lessons in the conversation, repeated command failures, dream reports) into lint rules, guards, rules, playbooks, or conventions. The user approves every change. Use on /bstack:reflect, when the user asks to review captured feedback, or at the end of a task that had corrections. Never in the middle of a task.
 argument-hint: "[--session | list | review]"
 allowed-tools: Read Grep Glob Edit Write Bash(bstack-learn *) Bash(npx eslint *)
 ---
 
 # /bstack:reflect
 
-The loop: **capture** (hooks log signals) → **curate** (learn or ignore, and where) → **approve** (the user) → **apply** → **archive**. You do every step after capture.
+The loop: **capture** (a hook logs failed commands; you find corrections in the conversation) → **curate** (learn or ignore, and where) → **approve** (the user) → **apply** → **archive**. You do every step after capture.
 
 Every `bstack-learn` call takes `--data "${CLAUDE_PLUGIN_DATA}"`. This value is filled in when the skill loads. Keep it in each call.
 In this text, `L` means `bstack-learn --data "${CLAUDE_PLUGIN_DATA}"`.
@@ -26,9 +26,9 @@ The loop works only in projects set up with `/bstack:init`. If `.bstack/config.j
 ## 1. Gather
 - `L where`, then `L stats`, then `L list --json`. With `--session`, add `--session <this session id>`.
 - `L report list --pending` lists dream reports that wait for review.
-- **Scan this conversation too.** The hook uses fixed patterns. It misses polite or indirect corrections ("hmm, can we keep the old name?"). Add each one you find as a signal named `conv-1`, `conv-2`, and so on.
+- **Scan this conversation too.** No hook records corrections. Find every correction and `learn: <lesson>` message, also polite or indirect ones ("hmm, can we keep the old name?"). Add each one you find as a signal named `conv-1`, `conv-2`, and so on.
 
-If nothing is waiting, say so in one line and stop.
+If nothing is waiting and the conversation has no corrections, say so in one line and stop.
 
 ## 2. Curate
 - **5 signals or fewer, and no dream reports:** apply the tests and the placement order from the `bstack-curator` agent yourself.
@@ -71,6 +71,8 @@ End the message with one question: which proposals to apply (all, none, or a lis
 If the learned rules file has more than 35 rules, add the curator's consolidation suggestions to the same approval round.
 
 ## 5. Archive
+Archive only ids from `L list`. The `conv-` signals are not in the inbox.
+
 - Applied: `L archive <ids...> --outcome promoted --note "<target>"`
 - Rejected or ignored: `L archive <ids...> --outcome ignored --note "<reason>"`
 - Folded into an existing rule: `L archive <ids...> --outcome merged`

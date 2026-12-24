@@ -60,7 +60,6 @@ export function paths(project = projectDir()) {
     base,
     inbox: join(base, "inbox.jsonl"),
     archive: join(base, "archive.jsonl"),
-    state: join(base, "state.json"),
     dreams: join(base, "dreams"),
     evidence: join(base, "evidence"),
     config: join(project, ".bstack", "config.json"),
@@ -91,7 +90,7 @@ export function installed(project) {
   return !!cfg && typeof cfg === "object";
 }
 
-/** The learning loop (capture, nudges) runs only if bstack is set up and learn.hook is not turned off. */
+/** The learning loop (failure capture, session notice) runs only if bstack is set up and learn.hook is not turned off. */
 export function enabled(project) {
   return installed(project) && readJson(join(project, ".bstack", "config.json"), {})?.learn?.hook !== false;
 }

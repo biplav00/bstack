@@ -24,7 +24,7 @@ Promote a signal only if **all four** are true:
 1. **Real:** it shows an actual mistake or a stated preference, not a change of mind about one task.
 2. **General:** it applies to future tasks, not only the task where it came up.
 3. **Not already covered:** no existing rule, check, or convention says it. If a rule exists and was still broken, propose a **stronger** check (a lint rule or a guard).
-4. **Not derivable:** it cannot be learned by reading the code, config, or git history.
+4. **Not derivable:** it cannot be learned by reading the code or config. A mistake that a dream report found in commits or reviews more than once passes this test: it was available and was still repeated.
 
 Thresholds by kind:
 - `lesson` (the user said learn or remember): promote unless it fails test 3.
