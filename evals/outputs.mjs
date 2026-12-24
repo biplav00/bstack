@@ -1,6 +1,8 @@
 // Output eval: does a skill's output say what it must? Checks case tables for boundaries, roles, and negative
 // cases, and checks the router brief, sharpen, and review proof (regexes in outputs.jsonl). A case may set its own
-// `ask` (the eval instructions) and `mustNot` (regexes that must not match). Costs model calls: `npm run eval:outputs`.
+// `ask` (the eval instructions), `mustNot` (regexes that must not match) and `judge` (checks on meaning that a regex
+// can't make: a second Claude call without the plugin reads the reply and gives a verdict; it runs only when the regexes
+// pass). Costs model calls: `npm run eval:outputs`.
 // Usage: node evals/outputs.mjs [--model <model>] [--only <name>] [--runs 2] [--jobs 4] [--base <git ref>]
 // --runs: one result can be luck, so a case passes only when every run passes. --base: also run the plugin as it
 // was at that git ref (for example main or HEAD~1), to see whether a change helped. Exit code: 0 all pass, 1 a miss,
@@ -15,6 +17,19 @@ import { loadCases, pool, runClaude, tally } from "./route.mjs";
 const ASK = "Show only the test case table. Do not ask questions, do not read files, do not write code.";
 
 /** Pass when every `must` regex matches and no `mustNot` regex matches (case-insensitive). */
+/** The judge's prompt: the case's checks and the reply, asking for one verdict line. */
+export function judgePrompt(c, reply) {
+  return `You grade the answer of an AI QA assistant. The user asked:\n<<<\n${c.prompt}\n>>>\nThe answer:\n<<<\n${reply}\n>>>\n` +
+    `Check each of these. The answer passes only if all of them hold:\n${c.judge.map((j, i) => `${i + 1}. ${j}`).join("\n")}\n\n` +
+    "Judge only what the answer says. Do not read files or use tools. End with exactly one line: `VERDICT: pass` or `VERDICT: fail: <check number>: <why, in one sentence>`.";
+}
+
+/** The judge's last verdict line: { pass, why }, or null when it gave none (counted as an error, not a fail). */
+export function parseVerdict(text) {
+  const m = [...String(text).matchAll(/^\W*VERDICT:\W*(pass|fail)\b[:\s]*(.*)$/gim)].pop();
+  return m ? { pass: m[1].toLowerCase() === "pass", why: m[2].replace(/[`*]+$/, "").trim() } : null;
+}
+
 export function scoreOutput(c, text) {
   const hit = (re) => new RegExp(re, "i").test(String(text));
   const missing = [...c.must.filter((re) => !hit(re)), ...(c.mustNot ?? []).filter(hit).map((re) => `not: ${re}`)];
@@ -41,7 +56,12 @@ async function main(argv) {
   const done = await pool(jobs, Math.max(1, Number(opt("--jobs") ?? 4)), async ({ c, variant }) => {
     const { out, code } = await runClaude(`/bstack:${c.skill} ${c.prompt}\n\nEVAL MODE: ${c.ask ?? ASK}`, opt("--model"), variant === "base" ? base : undefined);
     const error = code !== 0 && !out.includes("|");
-    return { name: c.name, variant, reply: out.trim(), error, ...(error ? { pass: false, missing: [] } : scoreOutput(c, out)) };
+    const r = { name: c.name, variant, reply: out.trim(), error, ...(error ? { pass: false, missing: [] } : scoreOutput(c, out)) };
+    if (r.error || !r.pass || !c.judge?.length) return r;
+    const j = await runClaude(judgePrompt(c, r.reply), opt("--model"), null);
+    const v = parseVerdict(j.out);
+    if (!v) return { ...r, error: true, pass: false, judge: j.out.trim() };
+    return { ...r, pass: v.pass, missing: v.pass ? [] : [`judge: ${v.why}`], judge: j.out.trim() };
   });
   const results = cases.map((c) => {
     const mine = (v) => done.filter((r) => r.name === c.name && r.variant === v);
