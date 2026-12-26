@@ -666,3 +666,16 @@ test("learn asks project or global for learned rules, and the curator suggests a
   const cur = readFileSync(join(agentsDir, "bstack-curator.md"), "utf8");
   assert.match(cur, /- scope: project \| global/, "curator output has a scope field");
 });
+
+test("evals --changed picks the cases a change can affect", async () => {
+  const { selectCases } = await import(join(repo, "evals", "changed.mjs"));
+  const cases = [{ skill: "bug-report" }, { skill: "test-plan" }];
+  const run = (kind, files, after = () => "description: a") =>
+    selectCases(kind, cases, { files, after, before: (f) => (f.endsWith(".jsonl") ? cases.map((c) => JSON.stringify(c)).join("\n") : "description: a") }).length;
+  const skill = "plugins/bstack/skills/bug-report/SKILL.md";
+  assert.equal(run("outputs", [skill]), 1);
+  assert.equal(run("outputs", ["README.md"]), 0);
+  assert.equal(run("outputs", ["plugins/bstack/hooks/lib.mjs"]), 2);
+  assert.equal(run("routing", [skill]), 0);
+  assert.equal(run("routing", [skill], () => "description: b"), 2);
+});

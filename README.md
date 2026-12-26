@@ -152,6 +152,8 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 
 `npm run eval:outputs` checks what skills write, not only where they route. It also checks that the router shows a brief only for a vague request, that `sharpen` returns a prompt and not the work, and that `review-tests` gives proof or marks a finding `unproven`. Each case in `evals/outputs.jsonl` gives a request and the patterns a good answer must (or must not) contain. Every skill that writes a plan, tests, or a report has at least one case, and two cases check that `biplav-mode` does not skip a test or loosen an assertion just because the user is in a hurry. Run it after you change any of these skills. Each case runs twice by default (`--runs`), and passes only if every run passes, because one run can be luck. Most cases also have `judge` checks for things a pattern can't see, such as wrong discount math or an invented rule: after the patterns pass, a second Claude call without the plugin grades the reply, which costs one more call per run. Add `--base main` (or any git ref) to run the old version beside the new one and see whether your change helped.
 
+Add `--changed` to either command to run only the cases that your difference from `main` can affect. It runs everything when a shared file changed, such as a hook or an eval script. Do a run without it before a release.
+
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.

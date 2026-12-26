@@ -3,7 +3,7 @@
 // `ask` (the eval instructions), `mustNot` (regexes that must not match) and `judge` (checks on meaning that a regex
 // can't make: a second Claude call without the plugin reads the reply and gives a verdict; it runs only when the regexes
 // pass). Costs model calls: `npm run eval:outputs`.
-// Usage: node evals/outputs.mjs [--model <model>] [--only <name>] [--runs 2] [--jobs 4] [--base <git ref>]
+// Usage: node evals/outputs.mjs [--model <model>] [--only <name>] [--changed] [--runs 2] [--jobs 4] [--base <git ref>]
 // --runs: one result can be luck, so a case passes only when every run passes. --base: also run the plugin as it
 // was at that git ref (for example main or HEAD~1), to see whether a change helped. Exit code: 0 all pass, 1 a miss,
 // 2 every run of a case errored. The base runs never change the exit code.
@@ -12,6 +12,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { changes, selectCases } from "./changed.mjs";
 import { loadCases, plugin, pool, runClaude, tally } from "./route.mjs";
 
 const ASK = "Show only the test case table. Do not ask questions, do not read files, do not write code.";
@@ -57,7 +58,8 @@ function pluginAt(ref) {
 
 async function main(argv) {
   const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
-  const cases = loadCases(join(fileURLToPath(new URL(".", import.meta.url)), "outputs.jsonl")).filter((c) => !opt("--only") || c.name.includes(opt("--only")));
+  const all = loadCases(join(fileURLToPath(new URL(".", import.meta.url)), "outputs.jsonl")).filter((c) => !opt("--only") || c.name.includes(opt("--only")));
+  const cases = argv.includes("--changed") ? selectCases("outputs", all, changes()) : all;
   const runs = Math.max(1, Number(opt("--runs") ?? 2));
   const base = opt("--base") ? pluginAt(opt("--base")) : null;
   const jobs = [];
