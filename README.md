@@ -57,11 +57,11 @@ It detects your test setup (framework, folders, existing style), asks a few ques
 
 `biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, CI failure, visual diff, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
 
-Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty project and from the middle of a running one: [web](docs/examples/web-playwright.md), [mobile](docs/examples/mobile-detox.md), [API](docs/examples/api.md).
+Full guide: [docs/biplav-mode.md](docs/biplav-mode.md).
 
 ## Skills
 
-`playwright-tests`, `detox-tests`, `api-tests`, `repro-first`, and `test-structure` are not in the `/` menu. Claude picks them, through `biplav-mode` or from a plain request.
+`ui-tests`, `api-tests`, `perf-tests`, `security-tests`, `repro-first`, and `test-structure` are not in the `/` menu. Claude picks them, through `biplav-mode` or from a plain request.
 
 | Skill | Use |
 |---|---|
@@ -76,9 +76,10 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
 | `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Each `high` finding has proof. Verdict `ready` or `not ready` |
 | `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills |
-| `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
-| `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
-| `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
+| `perf-tests` | Performance and load tests in any tool |
+| `security-tests` | Basic security checks and tests for your own app |
+| `ui-tests` | Web and mobile UI tests in any framework |
+| `api-tests` | API tests (REST, GraphQL) in any tool |
 | `test-impact` | Which tests cover a change (PR, diff, release), what to run, and the gaps |
 | `reflect` | The learning step of the self-improving loop |
 | `dream` | Review past sessions, commits, and PR reviews. Writes a report of proposals |

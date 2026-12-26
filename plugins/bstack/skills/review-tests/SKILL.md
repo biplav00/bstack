@@ -38,8 +38,8 @@ Run it when the project can run the tests on this computer (no live server, no r
 
 Use it when the product is not JS or TS on this computer: a deployed app, or a backend in another language. It breaks what the app receives instead of the app's code.
 
-- **Web tests (Playwright):** copy one spec under test to `<name>.fault.spec.ts` in the same folder. At the top, add one `test.beforeEach` that breaks a response the tests depend on, with `page.route`. Examples: `route.fulfill({ status: 500 })`, an empty list `route.fulfill({ json: [] })`, or the real response with one field removed (`route.fetch()`, then change the JSON). Run only that file. Then delete it. Never commit a `.fault.spec.ts` file.
-- **Mobile tests (Detox):** only if the project already has a mock server or a mock mode. Point it at a broken response the same way. Otherwise say "fault injection not possible: no mock server".
+- **Web tests (Playwright; with another tool, use its network stubbing the same way):** copy one spec under test to `<name>.fault.spec.ts` in the same folder. At the top, add one `test.beforeEach` that breaks a response the tests depend on, with `page.route`. Examples: `route.fulfill({ status: 500 })`, an empty list `route.fulfill({ json: [] })`, or the real response with one field removed (`route.fetch()`, then change the JSON). Run only that file. Then delete it. Never commit a `.fault.spec.ts` file.
+- **Mobile tests:** only if the project already has a mock server or a mock mode. Point it at a broken response the same way. Otherwise say "fault injection not possible: no mock server".
 - **API tests:** they call the server directly, so nothing can sit in between. Say "fault injection not possible: API tests hit the server". The checklist and attack pass still run.
 
 Break at most 3 things, one at a time. Read the result like a mutant: a test that still passes against a broken response is a `high` finding: "Tests pass when `<endpoint>` returns `<break>`". If every run fails as it should, say how many breaks were caught.

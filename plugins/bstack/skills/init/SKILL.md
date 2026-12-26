@@ -22,17 +22,9 @@ Read the JSON. It tells you the target (web, mobile, API, or a mix such as `web+
 
 If `bstack.initialized` is true, tell the user bstack is already set up. Ask if they want to run it again. If yes, keep `.bstack/guards.json` and the `.claude/rules/bstack-learned.md` file as they are, and only update `conventions.md` fields that are wrong.
 
-If `target` is `unknown`, the detector found no framework it knows. If there are no test files, say this looks like a new project. If there are test files, say how many and where. In both cases, ask which target the user needs and which framework they use or want. Suggest the default for the target:
+If `target` is `unknown`, the detector found no framework it knows. If there are no test files, say this looks like a new project. If there are test files, say how many and where. In both cases, ask which target the user needs and which framework they use or want. For a new project, suggest one that fits its language and stack.
 
-| Target | Default framework | Layout |
-|---|---|---|
-| Web | Playwright | `playwright-tests/references/structure.md` |
-| Mobile | Detox | `detox-tests/references/structure.md` |
-| API | Playwright `request` | `api-tests/references/structure.md` |
-
-Use the layout file only for a new project that takes the default. An existing project keeps its own layout.
-
-bstack has test-writing skills only for Playwright, Detox, and API tests. If the project uses another UI framework (Cypress, WebdriverIO, Selenium, Appium, Maestro), say so: the conventions file and the general skills still apply. Do not push the user to switch.
+`ui-tests` and `api-tests` work with any framework. An existing project keeps its own layout. Do not push the user to switch. For a new project, propose a folder layout that keeps tests, page or screen objects (or API clients), and data separate, ask the user to approve it, and record it under Layout in `conventions.md`.
 
 ## Step 2: Ask only what you cannot detect
 
@@ -69,7 +61,7 @@ The hooks of the learning loop start working in this project when `.bstack/confi
    Learned rules are in `.claude/rules/bstack-learned.md`. Use `/bstack:reflect` to turn corrections into permanent checks.
    <!-- bstack:end -->
    ```
-2. **Lint**: if the project has no ESLint config (`configs.eslint` and `configs.eslintLegacy` are empty):
+2. **Lint and format**: record the project's linter and formatter, and their commands, in `conventions.md`. Do not add or replace either one. Only if the project has no linter config (`configs.eslint`, `configs.eslintLegacy` and `configs.biome` are empty):
    - Playwright: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/playwright.eslint.config.mjs` to `eslint.config.mjs`.
    - Detox: offer to copy `${CLAUDE_PLUGIN_ROOT}/lint/detox.eslint.config.mjs`.
    - Any other framework: do not offer a bstack lint config. Skip the next item.

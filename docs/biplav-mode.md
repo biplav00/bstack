@@ -2,9 +2,6 @@
 
 `biplav-mode` is the one command you need for QA work. You say what you want. It picks the right skill, follows a fixed list of steps, checks the result, and ends with a report.
 
-**Full examples**, each from an empty project to the end, and again from the middle of a running project:
-[web (Playwright)](examples/web-playwright.md) · [mobile (Detox)](examples/mobile-detox.md) · [API](examples/api.md)
-
 ## Quick start
 
 1. Install bstack. See [Install](../README.md#install) in the README.
@@ -116,8 +113,9 @@ If no playbook fits, it uses the skill alone. If no skill fits, it writes a shor
 | To find out why a test fails or is flaky | `repro-first`, then `bug-report` if the product is wrong |
 | A bug report | `bug-report` |
 | A review of tests | `review-tests` |
-| Web tests, or automated accessibility checks | `playwright-tests` |
-| Mobile tests (React Native) | `detox-tests` |
+| Web or mobile UI tests, or automated accessibility checks | `ui-tests` |
+| Performance or load | `perf-tests` |
+| Basic security checks | `security-tests` |
 | API tests (REST or GraphQL) | `api-tests` |
 | To know what to test or run for a PR, a diff, or a release | `test-impact` |
 

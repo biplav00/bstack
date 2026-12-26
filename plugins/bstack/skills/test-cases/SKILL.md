@@ -75,7 +75,7 @@ Show the table to the user. Do not write test code. Then ask with one `AskUserQu
 
 For each approved case with `Automate = Yes`:
 
-1. Use the matching skill: `playwright-tests`, `detox-tests`, or `api-tests`.
+1. Use the matching skill: `ui-tests` or `api-tests`.
 2. Put the case ID in the test name or in a tag so you can trace it: `test('TC-001 user can log in with valid credentials @smoke', ...)`.
 3. After you finish, report which cases are automated and which are not.
 

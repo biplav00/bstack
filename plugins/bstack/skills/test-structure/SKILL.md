@@ -6,7 +6,7 @@ description: Shared reference for the bstack test skills (test levels, naming, c
 
 # test-structure
 
-Rules that apply to web, mobile, and API tests. Target-specific layouts are in the `references/structure.md` file of each target skill.
+Rules that apply to web, mobile, and API tests.
 
 ## 1. Choose the test level
 
