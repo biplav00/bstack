@@ -1,6 +1,6 @@
 {"prompt": "write test cases for the checkout coupon ticket", "playbook": "new-feature", "skills": ["test-cases"]}
 {"prompt": "what should I test for the password reset feature?", "playbook": "new-feature", "skills": ["test-cases"]}
-{"prompt": "write Playwright tests for the login page", "playbook": "new-feature", "skills": ["playwright-tests"], "brief": false}
+{"prompt": "write Playwright tests for the login page", "playbook": "new-feature", "skills": ["ui-tests"], "brief": false}
 {"prompt": "test the POST /orders endpoint", "playbook": "new-feature", "skills": ["api-tests"]}
 {"prompt": "fix the flaky Detox test in e2e/checkout.e2e.ts", "playbook": "flaky-test", "skills": ["repro-first"], "brief": false}
 {"prompt": "the login test started failing on CI since yesterday but passes on my machine", "playbook": "ci-failure", "skills": ["repro-first"]}
@@ -8,17 +8,17 @@
 {"prompt": "review these Playwright tests before I hand them over", "playbook": "review-handoff", "skills": ["review-tests"]}
 {"prompt": "write a release test plan for v2.3", "playbook": "none", "skills": ["test-plan"]}
 {"prompt": "I want to explore the new search filters by hand and take notes", "playbook": "none", "skills": ["exploratory-notes"]}
-{"prompt": "load test the login API with 500 concurrent users", "playbook": "fallback", "skills": []}
+{"prompt": "load test the login API with 500 concurrent users", "playbook": "none", "skills": ["perf-tests"]}
 {"prompt": "do a full manual accessibility audit of the app with a screen reader", "playbook": "fallback", "skills": []}
 {"prompt": "the checkout screenshot test fails after the header redesign", "playbook": "visual-diff", "skills": []}
 {"prompt": "what tests should I run for this PR that changes the cart total code?", "playbook": "none", "skills": ["test-impact"]}
-{"prompt": "add an automated accessibility check to the existing signup page tests", "playbook": "none", "skills": ["playwright-tests"]}
+{"prompt": "add an automated accessibility check to the existing signup page tests", "playbook": "none", "skills": ["ui-tests"]}
 {"prompt": "login test not working fix it", "playbook": "flaky-test", "skills": ["repro-first"], "brief": true}
 {"prompt": "ci is red again", "playbook": "ci-failure", "skills": ["repro-first"], "brief": true}
 {"prompt": "test the checkout", "playbook": "new-feature", "skills": ["test-cases"], "brief": true}
 {"prompt": "coupon thing is broken, total looks wrong", "playbook": "bug-found", "skills": ["bug-report"], "brief": true}
 {"prompt": "are my tests ok", "playbook": "review-handoff", "skills": ["review-tests"], "brief": true}
-{"prompt":"write Detox tests for the onboarding screens, there are none yet","playbook":"new-feature","skills":["detox-tests"]}
+{"prompt":"write Detox tests for the onboarding screens, there are none yet","playbook":"new-feature","skills":["ui-tests"]}
 {"prompt":"write tests for the createUser GraphQL mutation","playbook":"new-feature","skills":["api-tests"]}
 {"prompt":"the cart test in tests/cart.spec.ts passes about half the time on my laptop, just add a retry","playbook":"flaky-test","skills":["repro-first"],"brief":false}
 {"prompt":"chekout test flakey agian plz fix","playbook":"flaky-test","skills":["repro-first"]}
@@ -28,3 +28,5 @@
 {"prompt":"plan a 60 minute session to poke around offline mode","playbook":"none","skills":["exploratory-notes"]}
 {"prompt":"set up GitHub Actions to run our test suite","playbook":"fallback","skills":[]}
 {"prompt":"rename getUser to fetchUser across the codebase","playbook":"fallback","skills":[]}
+{"prompt":"check if POST /orders holds up with 200 users at once","playbook":"none","skills":["perf-tests"]}
+{"prompt":"check that one user cannot read another user's invoices in our API","playbook":"none","skills":["security-tests"]}

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# bstack hook: after the agent edits a test file, run ESLint on it.
+# bstack hook: after the agent edits a test file, run ESLint or Biome lint on it.
 # Exit 2 with the lint output tells Claude to fix the file.
-# Exit 0 means: not a test file, no ESLint config, lint passed, or ESLint could not run (the user sees a notice).
+# Exit 0 means: not a test file, no linter config, lint passed, or the linter could not run (the user sees a notice).
 #
 # Speed: no Node process for files that are not tests, and the project's own
-# ESLint binary is called directly (npx adds about 200 ms).
+# linter binary is called directly (npx adds about 200 ms).
 
 input="$(cat)"
 
@@ -35,16 +35,22 @@ if ! has_setup "$dir"; then
   has_setup "$(dirname "$common")/$(git -C "$dir" rev-parse --show-prefix)" || exit 0
 fi
 
-# Find the project folder: the nearest parent that has an ESLint config.
+# Find the project folder: the nearest parent that has an ESLint or Biome config.
 dir="$(cd "$(dirname "$file")" && pwd)"
 root=""
 while [ "$dir" != "/" ]; do
   for cfg in eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts; do
     if [ -f "$dir/$cfg" ]; then
       root="$dir"
+      tool=eslint name=ESLint args=(--no-warn-ignored)
       break 2
     fi
   done
+  if [ -f "$dir/biome.json" ] || [ -f "$dir/biome.jsonc" ]; then
+    root="$dir"
+    tool=biome name=Biome args=(lint --no-errors-on-unmatched)
+    break
+  fi
   dir="$(dirname "$dir")"
 done
 
@@ -54,15 +60,15 @@ cd "$root" || exit 0
 
 # Monorepos often install ESLint in a parent folder.
 bin="$root"
-until [ -x "$bin/node_modules/.bin/eslint" ]; do
+until [ -x "$bin/node_modules/.bin/$tool" ]; do
   if [ "$bin" = "/" ]; then
-    echo '{"systemMessage":"[bstack] ESLint is not installed, so this test file was not linted. Install the packages named at the top of the ESLint config."}'
+    printf '%s\n' "{\"systemMessage\":\"[bstack] $name is not installed, so this test file was not linted. Install the packages named at the top of the $name config.\"}"
     exit 0
   fi
   bin="$(dirname "$bin")"
 done
 
-output="$("$bin/node_modules/.bin/eslint" --no-warn-ignored "$file" 2>&1)"
+output="$("$bin/node_modules/.bin/$tool" "${args[@]}" "$file" 2>&1)"
 status=$?
 
 if [ $status -eq 1 ]; then
@@ -72,7 +78,7 @@ if [ $status -eq 1 ]; then
   } >&2
   exit 2
 elif [ $status -ne 0 ]; then
-  echo '{"systemMessage":"[bstack] ESLint could not run, so this test file was not linted. Run ESLint by hand to see the config error."}'
+  printf '%s\n' "{\"systemMessage\":\"[bstack] $name could not run, so this test file was not linted. Run $name by hand to see the config error.\"}"
 fi
 
 exit 0

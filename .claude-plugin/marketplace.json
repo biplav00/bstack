@@ -7,7 +7,7 @@
     {
       "name": "bstack",
       "source": "./plugins/bstack",
-      "description": "Biplav's QA workflow skills: Playwright, Detox, and API tests, with a router.",
+      "description": "Biplav's QA workflow skills: UI, API, performance, and security tests in any framework, with a router.",
       "license": "MIT",
       "keywords": [
         "qa",
@@ -21,6 +21,6 @@
     }
   ],
   "metadata": {
-    "description": "QA workflow skills for Claude Code: Playwright, Detox, API tests, and a self-improving loop."
+    "description": "QA workflow skills for Claude Code: UI, API, performance, and security tests, and a self-improving loop."
   }
 }

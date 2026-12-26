@@ -1,7 +1,7 @@
 ---
 name: api-tests
 user-invocable: false
-description: Write or fix automated REST or GraphQL API tests (endpoint tests, contract checks, auth and error cases, API test data) with Playwright request, supertest, or a Postman collection turned into code. For a failing test, start with repro-first. For a review, use review-tests.
+description: Write or fix automated REST or GraphQL API tests with whatever tool the project uses (endpoint tests, contract checks, auth and error cases, API test data). For a failing test, start with repro-first. For a review, use review-tests.
 ---
 
 # api-tests
@@ -10,7 +10,7 @@ Before you start: for a new feature with no approved case table, use `test-cases
 
 ## Before you write
 
-0. Read the `test-structure` skill. If the project has no layout yet, read `references/structure.md` in this skill (clients, schemas, factories, fixtures with cleanup).
+0. Read the `test-structure` skill. Find the API test tool: `.bstack/conventions.md` first, then the dependencies. A new project with none: ask with `AskUserQuestion`. Use that tool's own API, and keep these layers separate: spec, client, schema, factory, fixture with cleanup.
 1. Read the API spec (OpenAPI, Postman collection, or docs) and the existing API tests. Copy their style.
 2. Find out how authentication works and how to get a token.
 3. Find out which environment is safe for tests. Never test against production data.
@@ -28,26 +28,15 @@ Before you start: for a new feature with no approved case table, use `test-cases
 
 ## Test design
 
-- Check the body against a schema (for example, Zod or Ajv). Do not check only the status code.
+- Check the body against a schema, with the project's schema library. Do not check only the status code.
 - Make your own test data in `beforeAll` or with a helper. Remove it after the test.
 - One behavior for each test. Do not chain tests that depend on each other.
 - Do not put secrets in code. Read them from environment variables.
 - Measure response time only if the user asks for it.
 
-## Playwright API tests
-
-If the project uses Playwright, use the `request` fixture:
-
-```ts
-test('GET /users/:id returns the user', async ({ request }) => {
-  const res = await request.get(`/users/${userId}`);
-  expect(res.status()).toBe(200);
-  expect(await res.json()).toMatchObject({ id: userId });
-});
-```
-
 ## Done
 
 - Tests pass for the run count in `test-structure` (section 6a).
 - Success and error cases are both covered.
+- The project's linter and formatter pass on the changed files.
 - Report any difference between the spec and the real API as a bug.

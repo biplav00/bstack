@@ -1,6 +1,6 @@
 // Routing eval for biplav-mode: does the router pick the right playbook and skills for a request?
 // Runs real Claude headless with the plugin loaded, so it costs model calls. Run by hand: `npm run eval`.
-// Usage: node evals/route.mjs [--model <model>] [--only <substring>] [--runs 2] [--jobs 4]
+// Usage: node evals/route.mjs [--model <model>] [--only <substring>] [--changed] [--runs 2] [--jobs 4]
 // A case passes only when every run routes right: one run can be luck.
 // Exit code: 0 all routed right, 1 a wrong route, 2 a run errored (rerun it).
 import { spawn } from "node:child_process";
@@ -8,6 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { changes, selectCases } from "./changed.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const plugin = join(here, "..", "plugins", "bstack");
@@ -80,7 +81,8 @@ export async function pool(items, jobs, fn) {
 
 async function main(argv) {
   const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
-  const cases = loadCases().filter((c) => !opt("--only") || c.prompt.includes(opt("--only")));
+  const all = loadCases().filter((c) => !opt("--only") || c.prompt.includes(opt("--only")));
+  const cases = argv.includes("--changed") ? selectCases("routing", all, changes()) : all;
   const runs = Math.max(1, Number(opt("--runs") ?? 2));
   const work = cases.flatMap((c) => Array.from({ length: runs }, () => c));
   const done = await pool(work, Math.max(1, Number(opt("--jobs") ?? 4)), async (c) => {

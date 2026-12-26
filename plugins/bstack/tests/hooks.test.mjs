@@ -2,7 +2,7 @@
 // a fake data folder, and a fake project, so no test touches the real ~/.claude.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -622,6 +622,17 @@ test("lint hook: also lints .tsx, .jsx, .mjs, and Cypress .cy test files", () =>
     put(dir, f, "test('x')");
     assert.equal(runLint(join(dir, f)).status, 2, f);
   }
+});
+
+test("lint hook: runs Biome when the project uses it", () => {
+  const dir = lintProject(0);
+  rmSync(join(dir, "eslint.config.mjs"));
+  put(dir, "biome.json", "{}");
+  put(dir, "node_modules/.bin/biome", "#!/usr/bin/env bash\necho \"$*\"\nexit 1\n");
+  chmodSync(join(dir, "node_modules", ".bin", "biome"), 0o755);
+  const r = runLint(join(dir, "tests", "a.spec.ts"));
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /lint --no-errors-on-unmatched/);
 });
 
 test("lint hook: does nothing in a project without bstack, even when lint fails", () => {

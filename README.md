@@ -57,11 +57,11 @@ It detects your test setup (framework, folders, existing style), asks a few ques
 
 `biplav-mode` is the router. It reads the task, picks one skill, and runs a playbook: a fixed list of steps for that kind of job (new feature, flaky test, CI failure, visual diff, bug found, review handoff). For a new feature it writes a test case table first and waits for your approval before it writes code. It ends with a report you can audit: the playbook it ran, each style rule that changed a choice, the commands it ran, and what it did not test.
 
-Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty project and from the middle of a running one: [web](docs/examples/web-playwright.md), [mobile](docs/examples/mobile-detox.md), [API](docs/examples/api.md).
+Full guide: [docs/biplav-mode.md](docs/biplav-mode.md).
 
 ## Skills
 
-`playwright-tests`, `detox-tests`, `api-tests`, `repro-first`, and `test-structure` are not in the `/` menu. Claude picks them, through `biplav-mode` or from a plain request.
+`ui-tests`, `api-tests`, `perf-tests`, `security-tests`, `repro-first`, and `test-structure` are not in the `/` menu. Claude picks them, through `biplav-mode` or from a plain request.
 
 | Skill | Use |
 |---|---|
@@ -76,9 +76,10 @@ Full guide: [docs/biplav-mode.md](docs/biplav-mode.md). Examples, from an empty 
 | `repro-first` | Reproduce a failure first, fix it, and save the run as evidence |
 | `review-tests` | Adversarial review: checklist, a mutation check (breaks the code in a temporary copy, tests must fail) or fault injection for a deployed app, and an attack pass. Each `high` finding has proof. Verdict `ready` or `not ready` |
 | `test-structure` | Test levels, naming, test design, data, run counts, review checklist. Read by the other skills |
-| `playwright-tests` | Web tests (Playwright, TypeScript) + `references/structure.md` |
-| `detox-tests` | Mobile tests (Detox, React Native) + `references/structure.md` |
-| `api-tests` | API tests (REST, GraphQL) + `references/structure.md` |
+| `perf-tests` | Performance and load tests in any tool |
+| `security-tests` | Basic security checks and tests for your own app |
+| `ui-tests` | Web and mobile UI tests in any framework |
+| `api-tests` | API tests (REST, GraphQL) in any tool |
 | `test-impact` | Which tests cover a change (PR, diff, release), what to run, and the gaps |
 | `reflect` | The learning step of the self-improving loop |
 | `dream` | Review past sessions, commits, and PR reviews. Writes a report of proposals |
@@ -150,6 +151,8 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 `npm run eval` checks the router on real requests. Each case runs twice (`--runs`) and passes only if every run routes right. It sends each case in `evals/routing.jsonl` to Claude with the plugin loaded and checks the playbook and skills it picks. It costs model calls, so it is not part of `npm test`. Run it after you change `biplav-mode` or a playbook. When the router picks the wrong route in real use, add that request as a case.
 
 `npm run eval:outputs` checks what skills write, not only where they route. It also checks that the router shows a brief only for a vague request, that `sharpen` returns a prompt and not the work, and that `review-tests` gives proof or marks a finding `unproven`. Each case in `evals/outputs.jsonl` gives a request and the patterns a good answer must (or must not) contain. Every skill that writes a plan, tests, or a report has at least one case, and two cases check that `biplav-mode` does not skip a test or loosen an assertion just because the user is in a hurry. Run it after you change any of these skills. Each case runs twice by default (`--runs`), and passes only if every run passes, because one run can be luck. Most cases also have `judge` checks for things a pattern can't see, such as wrong discount math or an invented rule: after the patterns pass, a second Claude call without the plugin grades the reply, which costs one more call per run. Add `--base main` (or any git ref) to run the old version beside the new one and see whether your change helped.
+
+Add `--changed` to either command to run only the cases that your difference from `main` can affect. It runs everything when a shared file changed, such as a hook or an eval script. Do a run without it before a release.
 
 ## Add a skill
 

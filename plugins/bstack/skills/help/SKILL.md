@@ -36,8 +36,8 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 ### Examples
 ```
 /bstack:biplav-mode write test cases for the coupon ticket
-/bstack:biplav-mode write Playwright tests for the login page
-/bstack:biplav-mode fix the flaky Detox test in e2e/checkout.e2e.ts
+/bstack:biplav-mode write UI tests for the login page
+/bstack:biplav-mode fix the flaky test in e2e/checkout.e2e.ts
 /bstack:biplav-mode test the POST /orders endpoint
 /bstack:biplav-mode write a bug report from these notes
 ```
@@ -52,7 +52,7 @@ One line: "bstack version X." If `newer` is `true`, add: "Version Y is available
 | `/bstack:review-tests` | Strict review of tests. Breaks the code in a temporary copy to prove the tests can fail. Gives `ready` or `not ready` |
 | `/bstack:test-impact` | Which tests cover a change, what to run, and what has no test |
 
-To write or fix Playwright, Detox, or API tests, use `/bstack:biplav-mode` or ask in plain words. Claude picks the skill.
+For UI, API, performance, or basic security tests, use `/bstack:biplav-mode` or ask in plain words. Claude picks the skill.
 
 ### Normal workflow
 1. New feature: `test-cases` → you approve the table → tests for the cases that you chose.
@@ -65,14 +65,14 @@ Claude learns from your corrections, in this project only. Nothing records them 
 2. Run `/bstack:reflect`. Claude shows a table of proposals. Nothing changes before you say yes.
 3. Sometimes run `/bstack:dream` to find repeated problems in old sessions, fix and revert commits, and PR review comments.
 
-Lessons become, in this order of preference: an ESLint rule, a guard, a path-scoped rule, a playbook, a learned rule, or a convention fact. Learned files are in `.bstack/` and `.claude/`. They stay out of git, local to you.
+Lessons become, in this order of preference: a lint rule, a guard, a path-scoped rule, a playbook, a learned rule, or a convention fact. Learned files are in `.bstack/` and `.claude/`. They stay out of git, local to you.
 
 ### Fix a problem
 | Problem | Do this |
 |---|---|
 | Commands are not found | Run `/plugin` and check that `bstack` is installed and enabled |
 | Hooks do nothing | Run `/bstack:init`. Then restart Claude Code. Node 20 or newer must be in your PATH |
-| Lint hook does nothing | The project needs an `eslint.config.mjs`. `/bstack:init` offers one |
+| Lint hook does nothing | The project needs an ESLint or Biome config. `/bstack:init` offers an ESLint one for Playwright and Detox |
 | Skills use the wrong style | Open `.bstack/conventions.md` and fix the fields. It wins over the defaults |
 
 Full documentation: the `README.md` in the bstack repository.

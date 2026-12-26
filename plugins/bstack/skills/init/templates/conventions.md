@@ -7,8 +7,10 @@ Keep this file under 150 lines. Run `/bstack:reflect review` to clean it.
 ## Project
 
 - Target: <web | mobile | API | web + API>
-- Test framework: <Playwright | Detox | Cypress | ...>
-- Tools: <TypeScript, ESLint, ...>
+- Test framework: <UI and API test frameworks>
+- Tools: <language, schema library, ...>
+- Linter: <ESLint | Biome | ... | none>
+- Formatter: <Prettier | Biome | ... | none>
 - Package manager: <npm | pnpm | yarn>
 - App under test and environments: <name, URLs, test environment>
 
@@ -20,6 +22,7 @@ Keep this file under 150 lines. Run `/bstack:reflect review` to clean it.
 | Run smoke tests | `<command>` |
 | Run one file | `<command>` |
 | Lint tests | `<command>` |
+| Check formatting | `<command>` |
 | Start the app locally | `<command, or "none: tests use <environment>">` |
 
 - App ready when: <a URL that answers, or a log line>
@@ -53,4 +56,4 @@ Keep this file under 150 lines. Run `/bstack:reflect review` to clean it.
 
 ## Learned rules
 
-This file holds project facts (commands, folders, accounts, environments). Imperative rules that came from your corrections are in `.claude/rules/bstack-learned.md`. Lint rules are in the ESLint config. Guards are in `.bstack/guards.json`. `/bstack:reflect` writes to all of them after you approve.
+This file holds project facts (commands, folders, accounts, environments). Imperative rules that came from your corrections are in `.claude/rules/bstack-learned.md`. Lint rules are in the linter config. Guards are in `.bstack/guards.json`. `/bstack:reflect` writes to all of them after you approve.

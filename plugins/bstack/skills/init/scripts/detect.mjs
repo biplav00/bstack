@@ -55,7 +55,7 @@ try {
 } catch {}
 const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
 const interesting = [
-  '@playwright/test', 'playwright', 'detox', 'jest', 'eslint', 'eslint-plugin-playwright',
+  '@playwright/test', 'playwright', 'detox', 'jest', 'vitest', 'eslint', '@biomejs/biome', 'prettier', 'eslint-plugin-playwright',
   'eslint-plugin-jest', '@typescript-eslint/parser', 'typescript', 'zod', 'ajv', 'react-native',
   'dotenv', '@faker-js/faker', 'supertest', 'axios',
   'cypress', 'webdriverio', '@wdio/cli', 'appium', '@wdio/appium-service', 'selenium-webdriver',
@@ -65,7 +65,7 @@ for (const d of interesting) if (allDeps[d]) deps[d] = allDeps[d];
 const scripts = {};
 for (const [k, v] of Object.entries(pkg.scripts || {})) {
   // dev, start, serve and preview start the app, so init can suggest how to run it locally.
-  if (/test|e2e|detox|playwright|lint/i.test(k + ' ' + v) || /^(dev|start|serve|preview)$/.test(k)) scripts[k] = v;
+  if (/test|e2e|detox|playwright|lint|format|biome|prettier/i.test(k + ' ' + v) || /^(dev|start|serve|preview)$/.test(k)) scripts[k] = v;
 }
 
 const packageManager = files.includes('pnpm-lock.yaml')
@@ -84,6 +84,8 @@ const configs = {
   detox: find(/(^|\/)(\.detoxrc(\.js|\.json|\.cjs)?|detox\.config\.(js|json|ts))$/),
   cypress: find(/(^|\/)cypress\.(config\.(ts|js|mjs|cjs)|json)$/),
   webdriverio: find(/(^|\/)wdio\.([\w-]+\.)*conf\.(ts|js|mjs|cjs)$/),
+  biome: find(/(^|\/)biome\.jsonc?$/),
+  prettier: find(/(^|\/)(\.prettierrc(\.[\w]+)?|prettier\.config\.(js|mjs|cjs|ts))$/),
   eslint: find(/(^|\/)eslint\.config\.(js|mjs|cjs|ts)$/),
   eslintLegacy: find(/(^|\/)\.eslintrc(\.(js|cjs|json|yml|yaml))?$/),
 };

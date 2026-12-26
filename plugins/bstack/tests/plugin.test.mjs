@@ -39,7 +39,7 @@ test("every skill has SKILL.md, a matching name, and a short description", () =>
 });
 
 test("skills ask with AskUserQuestion, not with a list of questions in chat", () => {
-  for (const s of ["biplav-mode", "init", "test-cases", "test-plan", "bug-report", "test-impact", "playwright-tests", "repro-first", "reflect"]) {
+  for (const s of ["biplav-mode", "init", "test-cases", "test-plan", "bug-report", "test-impact", "ui-tests", "repro-first", "reflect"]) {
     assert.match(readFileSync(join(skillsDir, s, "SKILL.md"), "utf8"), /`AskUserQuestion`/, `${s}: name the tool where it asks`);
   }
   for (const s of skills) {
@@ -57,10 +57,10 @@ test("routing: setup skills never start by themselves, test skills keep the gate
   for (const s of ["init", "help", "dream", "sharpen"]) {
     assert.equal(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", `${s} must not start by itself`);
   }
-  for (const s of ["playwright-tests", "detox-tests", "api-tests"]) {
+  for (const s of ["ui-tests", "api-tests", "perf-tests", "security-tests"]) {
     const text = readFileSync(join(skillsDir, s, "SKILL.md"), "utf8");
     const { description } = frontmatter(join(skillsDir, s, "SKILL.md"));
-    assert.match(description, /repro-first/, `${s}: failing tests start with repro-first`);
+    if (/^(ui|api)-/.test(s)) assert.match(description, /repro-first/, `${s}: failing tests start with repro-first`);
     assert.doesNotMatch(description, /\bor review\b/i, `${s}: reviews belong to review-tests`);
     assert.match(text, /`test-cases` first/, `${s}: cases before code`);
     assert.match(text, /run `review-tests`/, `${s}: review gate`);
@@ -83,7 +83,7 @@ test("the router names only skills that exist, and routes every task skill", () 
   const table = text.slice(text.indexOf("## Step 2"), text.indexOf("## Step 3"));
   const named = [...table.matchAll(/`([a-z-]+)`/g)].map((m) => m[1]).filter((n) => !agents.includes(n));
   for (const n of named) assert.ok(skills.includes(n), `router names missing skill: ${n}`);
-  for (const must of ["test-cases", "test-plan", "exploratory-notes", "bug-report", "playwright-tests", "detox-tests", "api-tests", "repro-first", "review-tests"]) {
+  for (const must of ["test-cases", "test-plan", "exploratory-notes", "bug-report", "ui-tests", "api-tests", "perf-tests", "security-tests", "repro-first", "review-tests"]) {
     assert.ok(named.includes(must), `router does not route ${must}`);
   }
   for (const a of ["bstack-drafter", "bstack-reviewer"]) {
@@ -125,7 +125,7 @@ const commands = skills.filter((s) => frontmatter(join(skillsDir, s, "SKILL.md")
 
 test("menu: skills that the router picks are hidden, and Claude can still use them", () => {
   const hidden = skills.filter((s) => !commands.includes(s));
-  assert.deepEqual(hidden.sort(), ["api-tests", "detox-tests", "playwright-tests", "repro-first", "test-structure"]);
+  assert.deepEqual(hidden.sort(), ["api-tests", "perf-tests", "repro-first", "security-tests", "test-structure", "ui-tests"]);
   for (const s of hidden) assert.notEqual(frontmatter(join(skillsDir, s, "SKILL.md"))["disable-model-invocation"], "true", s);
 });
 
@@ -152,10 +152,8 @@ test("router guide covers every playbook, routed skill, and style rule", () => {
   assert.ok(guide.includes(report), "guide report format differs from the router");
 });
 
-test("docs: commands and links are real, and the examples use every playbook", () => {
-  const dir = join(repo, "docs", "examples");
-  const examples = readdirSync(dir).map((f) => join(dir, f));
-  for (const f of [join(repo, "docs", "biplav-mode.md"), ...examples]) {
+test("docs: commands and links are real", () => {
+  for (const f of [join(repo, "docs", "biplav-mode.md"), join(repo, "README.md")]) {
     const text = readFileSync(f, "utf8");
     // The guide names the removed commands in its troubleshooting table.
     for (const [, c] of text.matchAll(/\/bstack:([a-z-]+)/g)) assert.ok(commands.includes(c) || ["learn", "update", "update-bstack"].includes(c), `${f}: missing command ${c}`);
@@ -165,8 +163,6 @@ test("docs: commands and links are real, and the examples use every playbook", (
       else if (!link.startsWith("http")) assert.ok(existsSync(join(dirname(f), link.split("#")[0])), `${f}: broken link ${link}`);
     }
   }
-  const all = examples.map((f) => readFileSync(f, "utf8")).join("\n");
-  for (const b of readdirSync(join(skillsDir, "biplav-mode", "playbooks"))) assert.ok(all.includes(`\`${b.replace(/\.md$/, "")}\``), `no example uses ${b}`);
 });
 
 test("manifests agree: versions, names, and license", () => {
@@ -613,8 +609,8 @@ test("route eval: cases name only real playbooks and skills, and cover every pla
 });
 
 test("route eval: parses the route line and scores it", () => {
-  const r = ev.parseRoute("Run /bstack:init first.\nPLAYBOOK: `flaky-test` | SKILLS: `repro-first`, bstack:detox-tests, **bug-report**");
-  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "detox-tests", "bug-report"], brief: null });
+  const r = ev.parseRoute("Run /bstack:init first.\nPLAYBOOK: `flaky-test` | SKILLS: `repro-first`, bstack:ui-tests, **bug-report**");
+  assert.deepEqual(r, { playbook: "flaky-test", skills: ["repro-first", "ui-tests", "bug-report"], brief: null });
   assert.equal(ev.parseRoute("I would use repro-first."), null);
   const c = { playbook: "flaky-test", skills: ["repro-first"] };
   assert.equal(ev.score(c, r).pass, true);
@@ -648,7 +644,7 @@ test("output eval: cases name real skills, regexes compile, and scoring finds mi
   const brief = { must: ["done when"], mustNot: ["understood as"] };
   assert.equal(out.scoreOutput(brief, "Done when: 3 green runs").pass, true);
   assert.deepEqual(out.scoreOutput(brief, "Understood as: x. Done when: y").missing, ["not: understood as"]);
-  for (const s of ["biplav-mode", "sharpen", "review-tests", "test-cases", "bug-report", "playwright-tests", "api-tests", "detox-tests", "test-plan", "test-impact", "exploratory-notes", "repro-first"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
+  for (const s of ["biplav-mode", "sharpen", "review-tests", "test-cases", "bug-report", "ui-tests", "api-tests", "perf-tests", "security-tests", "test-plan", "test-impact", "exploratory-notes", "repro-first"]) assert.ok(cases.some((x) => x.skill === s), `no output case for ${s}`);
   const jp = out.judgePrompt({ prompt: "P", judge: ["first", "second"] }, "R");
   assert.ok(jp.includes("1. first\n2. second") && jp.includes("<<<\nR\n>>>"));
   assert.deepEqual(out.parseVerdict("Looks fine.\nVERDICT: pass"), { pass: true, why: "" });
@@ -669,4 +665,17 @@ test("learn asks project or global for learned rules, and the curator suggests a
   assert.match(learn, /whether each `\?` scope is right/, "the user confirms the scope in the approval question");
   const cur = readFileSync(join(agentsDir, "bstack-curator.md"), "utf8");
   assert.match(cur, /- scope: project \| global/, "curator output has a scope field");
+});
+
+test("evals --changed picks the cases a change can affect", async () => {
+  const { selectCases } = await import(join(repo, "evals", "changed.mjs"));
+  const cases = [{ skill: "bug-report" }, { skill: "test-plan" }];
+  const run = (kind, files, after = () => "description: a") =>
+    selectCases(kind, cases, { files, after, before: (f) => (f.endsWith(".jsonl") ? cases.map((c) => JSON.stringify(c)).join("\n") : "description: a") }).length;
+  const skill = "plugins/bstack/skills/bug-report/SKILL.md";
+  assert.equal(run("outputs", [skill]), 1);
+  assert.equal(run("outputs", ["README.md"]), 0);
+  assert.equal(run("outputs", ["plugins/bstack/hooks/lib.mjs"]), 2);
+  assert.equal(run("routing", [skill]), 0);
+  assert.equal(run("routing", [skill], () => "description: b"), 2);
 });

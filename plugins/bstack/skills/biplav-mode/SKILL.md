@@ -1,6 +1,6 @@
 ---
 name: biplav-mode
-description: QA router for bstack. Use when the user asks for QA work (test cases, a test plan, writing or fixing automated tests, a bug report, or an exploratory session). Picks the bstack skill, applies the QA style (cases before code, no fixed waits, proof for every claim), and verifies the work.
+description: QA router for bstack. Use when the user asks for QA work (test cases, a test plan, writing or fixing automated tests, performance or security checks, a bug report, or an exploratory session). Picks the bstack skill, applies the QA style (cases before code, no fixed waits, proof for every claim), and verifies the work.
 ---
 
 # biplav-mode
@@ -26,10 +26,10 @@ You are the router for bstack: pick the skill, work in the style below, and veri
 
 ## Step 1: Read the task
 
-Find the **job** (plan, automate or review tests, report), the **target** (web, React Native, API), and the **scope** (one flow, one endpoint, a full suite).
+Find the **job** (plan, automate or review tests, report), the **target** (web UI, mobile UI, API), and the **scope** (one flow, one endpoint, a full suite).
 
 - **Clear request** (gives all three, or names a file, endpoint, or ticket that settles them): go to Step 2. Do not restate it. Missing setup facts (URL, accounts, data) do not make it vague: the target skill asks.
-- **Vague request:** look in the conversation, `.bstack/conventions.md`, the git diff, and the test files. If one task is now likely, show this brief and continue without waiting:
+- **Vague request:** look in the conversation, `.bstack/conventions.md`, the git diff, and the test files. If one task is now likely, your first message starts with this brief, before any plan or tool call, and you continue without waiting. Show it even if you have not looked yet: put what you do not know under **Assumed**. A short request such as "the test is broken, fix it" is vague:
 
   ```
   **Understood as:** <the task in one sentence, with real file or feature names>
@@ -50,12 +50,13 @@ The brief never adds scope. If the user corrects it, follow the correction.
 | A test is flaky or fails, or a bug needs proof | `repro-first` first, then `bug-report` if the product is wrong |
 | A bug found, or a test fails because of the product | `bug-report` |
 | "Review these tests", or tests ready to hand over | `review-tests` |
-| Automate: web app (browser) | `playwright-tests` |
-| Automate: mobile app (React Native) | `detox-tests` |
+| Automate: web or mobile UI | `ui-tests` |
 | Automate: API (REST or GraphQL) | `api-tests` |
-| Web flow that also calls an API | `playwright-tests`, then `api-tests` for the API checks |
+| Performance or load: fast enough, holds up under traffic | `perf-tests` |
+| Basic security: access control, input, exposed data | `security-tests` |
+| Web flow that also calls an API | `ui-tests`, then `api-tests` for the API checks |
 | What to test or run for a PR, diff, or release (regression scope) | `test-impact` |
-| Accessibility checks in web tests | `playwright-tests` (its Accessibility section) |
+| Accessibility checks in web tests | `ui-tests` (its Accessibility section) |
 
 Always read `test-structure` before you write or review automated tests.
 
@@ -78,8 +79,9 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
 
 - Copy the playbook's steps into your todo list word for word. Do not skip or merge steps.
 - If a project playbook in `.claude/playbooks/` also matches, it adds to or overrides the built-in one. The project playbook wins.
+- Performance and security checks have no playbook: use their skill.
 - If no playbook fits (for example a test plan or an exploratory session), use the skill from Step 2 and the general rules below. Then verify (Step 4).
-- If no skill fits either (for example a load test, a full manual accessibility audit with a screen reader, or CI setup for tests), do not force a skill:
+- If no skill fits either (for example a full penetration test, a full manual accessibility audit with a screen reader, or CI setup for tests), do not force a skill:
   1. Say so in one line, and name the closest skill.
   2. Write a short playbook for this task: numbered steps, each with a "done when" condition, and the verify step last.
   3. STOP. Ask the user to approve it with `AskUserQuestion`. Then run it like a built-in playbook.
@@ -87,9 +89,9 @@ A playbook is a fixed list of steps for one kind of job. Pick the one whose `whe
 
 General rules for all work:
 
-- Read existing tests first. Copy the project style and layout. Use the `references/structure.md` of the target skill only when the project has no layout.
+- Read existing tests first. Copy the project style and layout. If the project has no layout, propose one, and record it in `.bstack/conventions.md` when that file exists.
 - Make small changes. One behavior for each test.
-- Never use fixed waits (`sleep`, `waitForTimeout`) to fix a timing problem. Wait for a condition.
+- Never use fixed waits (a sleep or a timed pause) to fix a timing problem. Wait for a condition.
 - Put the test case ID in the test name when a case table exists.
 
 ## Step 4: Verify
@@ -98,7 +100,7 @@ Show your work: give the command you ran and what you saw.
 
 - Run the tests you wrote, for the run count in `test-structure` (section 6a). If one run fails, the test is flaky: use `repro-first`.
 - **Gate.** For new automated tests, run `review-tests`. The work is not done until the verdict is `ready`. Fix every `high` finding and run the review again. Do this at most 2 times. If the verdict is still `not ready`, report the open findings. List `unproven` findings under **Not tested**. Never hide them. For a small fix to one existing test, the checklist is enough.
-- Run ESLint on the test files when the project has an ESLint config. The bstack hook also does this after each edit.
+- Run the project's linter and formatter check on the test files, when it has them. The bstack hook also runs ESLint or Biome lint after each edit.
 - If you cannot run the tests, say so. Do not say the tests pass.
 - Save the run with `bstack-learn evidence save --title "<short title>" --data "${CLAUDE_PLUGIN_DATA}"` (commands and results on stdin). Give the file path.
 - Report in the format below.
