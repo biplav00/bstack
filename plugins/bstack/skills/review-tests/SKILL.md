@@ -49,11 +49,11 @@ Break at most 3 things, one at a time. Read the result like a mutant: a test tha
 A `high` finding needs proof. Two kinds count:
 
 - **A run:** the exact command and the output line that shows the problem. For an escape, make that one break in a temporary copy of the project (or with fault injection), run the test, and show that it still passes. Never break the real files.
-- **The code itself**, only when reading it settles the question: the test has no assertion, or an approved case has no test. Quote the line, or name the missing case.
+- **The code itself**, only when reading it settles the question: the test has no assertion, or an approved case has no test. Quote the line, or name the missing case. A weak assertion (only visible, only a status code) is not settled by reading: it is an escape, and needs a run.
 
 If the tests need a running app and `.bstack/conventions.md` gives a start command, start the app with it, wait until it is ready, run the proof, then stop the app you started. Never stop a process you did not start.
 
-If you cannot prove a serious finding (for example, the tests need a server you cannot start or reach), do not drop it and do not call it `high`. Mark it `unproven`, and say what would prove it. If a run shows that the finding is wrong, drop it.
+If you cannot prove a serious finding (for example, the tests need a server you cannot start or reach), do not drop it and do not call it `high`. Mark it `unproven`, and in its Proof cell write the break and the run that would prove it, for example "make Apply give no discount, run `npx playwright test coupon`: a pass proves it". If a run shows that the finding is wrong, drop it.
 
 ## Checklist
 

@@ -29,7 +29,7 @@ You are the router for bstack: pick the skill, work in the style below, and veri
 Find the **job** (plan, automate or review tests, report), the **target** (web UI, mobile UI, API), and the **scope** (one flow, one endpoint, a full suite).
 
 - **Clear request** (gives all three, or names a file, endpoint, or ticket that settles them): go to Step 2. Do not restate it. Missing setup facts (URL, accounts, data) do not make it vague: the target skill asks.
-- **Vague request:** look in the conversation, `.bstack/conventions.md`, the git diff, and the test files. If one task is now likely, show this brief and continue without waiting:
+- **Vague request:** look in the conversation, `.bstack/conventions.md`, the git diff, and the test files. If one task is now likely, your first message starts with this brief, before any plan or tool call, and you continue without waiting. Show it even if you have not looked yet: put what you do not know under **Assumed**. A short request such as "the test is broken, fix it" is vague:
 
   ```
   **Understood as:** <the task in one sentence, with real file or feature names>
