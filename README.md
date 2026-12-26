@@ -154,6 +154,10 @@ Hooks have no dependencies, fail open, and keep their side effects behind `isMai
 
 Add `--changed` to either command to run only the cases that your difference from `main` can affect. It runs everything when a shared file changed, such as a hook or an eval script. Do a run without it before a release.
 
+`npm run eval -- --batch` sends every routing case in one call. Use it as a smoke check after a router change: the model sees the cases together, so it can miss a borderline one.
+
+To save Claude tokens, pass an opencode model to either command, for example `npm run eval -- --model opencode/deepseek-v4.1-flash-free`. A name with a slash runs on opencode. A pass is a hint that the instructions are clear; it is not proof of how Claude behaves. Do not edit a skill only to satisfy a weaker model.
+
 ## Add a skill
 
 1. Make `plugins/bstack/skills/<name>/SKILL.md` with `name` and `description` in the header.

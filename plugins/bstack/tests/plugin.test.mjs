@@ -679,3 +679,21 @@ test("evals --changed picks the cases a change can affect", async () => {
   assert.equal(run("routing", [skill]), 0);
   assert.equal(run("routing", [skill], () => "description: b"), 2);
 });
+
+test("evals on opencode get the skill text in place of the slash command", async () => {
+  const { inlineSkill } = await import(join(repo, "evals", "route.mjs"));
+  const out = inlineSkill("/bstack:biplav-mode fix the test", root);
+  assert.match(out, /You are the router for bstack/);
+  assert.match(out, /- ui-tests: Write or fix/);
+  assert.match(out, /The request: fix the test$/);
+  assert.equal(inlineSkill("grade this", root), "grade this");
+});
+
+test("batched routing eval numbers the requests and reads one route for each", async () => {
+  const { batchPrompt, parseBatch } = await import(join(repo, "evals", "route.mjs"));
+  assert.match(batchPrompt([{ prompt: "a" }, { prompt: "b" }]), /^\/bstack:biplav-mode [\s\S]*\n1\. a\n2\. b$/);
+  const [one, two, three] = parseBatch("2. PLAYBOOK: none | SKILLS: api-tests | BRIEF: no\n**1.** PLAYBOOK: flaky-test | SKILLS: repro-first | BRIEF: yes", 3);
+  assert.equal(one.playbook, "flaky-test");
+  assert.deepEqual(two.skills, ["api-tests"]);
+  assert.equal(three, null);
+});
